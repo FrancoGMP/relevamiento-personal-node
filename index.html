@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asignar Tarea</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="blue">
+        <div class="nav-wrapper">
+            <a href="#" class="brand-logo">Logo</a>
+            <ul id="nav-mobile" class="right hide-on-med-and-down">
+                <li><a href="empleados.html">Empleados</a></li>
+                <li><a href="index.html">Actividades</a></li>
+            </ul>
+        </div>
+    </nav>
+    <div class="container">
+        <div class="row">
+            <!-- Lista de Empleados -->
+            <div class="col s12 m6">
+                <h5>Lista de Empleados</h5>
+                <ul class="collection" id="lista-empleados">
+                    <!--li class="collection-item">
+                        <span>Juan Pérez</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="1">
+                            <span>Asignar</span>
+                        </label>
+                    </li-->
+                    <li class="collection-item">
+                        <span>Ana Gómez</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="1">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                    <li class="collection-item">
+                        <span>Carlos López</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="2">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                    <li class="collection-item">
+                        <span>María Pérez</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="3">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                    <li class="collection-item">
+                        <span>Luis Fernández</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="4">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                    <li class="collection-item">
+                        <span>Laura Gutiérrez</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="5">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                    <li class="collection-item">
+                        <span>Sofía Martínez</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="6">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                    <li class="collection-item">
+                        <span>Javier Ramírez</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="7">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                    <li class="collection-item">
+                        <span>Valentina López</span>
+                        <label>
+                            <input type="checkbox" class="asignar" data-id="8">
+                            <span>Asignar</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+    
+            <!-- Campo para escribir la actividad -->
+            <div class="col s12 m6">
+                <h5>Asignar Actividad</h5>
+                <div class="input-field">
+                    <textarea id="tarea" class="materialize-textarea" placeholder="Escribe la actividad"></textarea>
+                    <label for="tarea">Descripción de la Actividad</label>
+                </div>
+    
+                <!-- Campos para seleccionar el turno -->
+                <h5>Asignar Turno</h5>
+                <!-- Campo para la fecha del turno -->
+                <div class="input-field">
+                    <input type="date" id="fechaTurno" class="datepicker">
+                    <label for="fechaTurno">Fecha del Turno</label>
+                </div>
+    
+                <!-- Campo para el horario de inicio -->
+                <div class="input-field">
+                    <input type="time" id="horarioInicio" class="timepicker">
+                    <label for="horarioInicio">Hora de Inicio</label>
+                </div>
+    
+                <!-- Campo para el horario de fin -->
+                <div class="input-field">
+                    <input type="time" id="horarioFin" class="timepicker">
+                    <label for="horarioFin">Hora de Fin</label>
+                </div>
+            </div>
+        </div>
+    
+        <!-- Botón para guardar las actividades y turnos -->
+        <div class="row">
+            <div class="col s12">
+                <button id="guardar" class="btn waves-effect waves-light">Guardar Actividades y Turnos</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const actividadesAsignadas = []; 
+
+        // Guardar actividades y turnos
+        document.getElementById('guardar').addEventListener('click', function() {
+            const checkboxes = document.querySelectorAll('.asignar:checked');
+            const descripcion = document.getElementById('tarea').value;
+
+            // Obtener la fecha, horario de inicio y fin del turno
+            const fechaTurno = document.getElementById('fechaTurno').value;
+            const horarioInicio = document.getElementById('horarioInicio').value;
+            const horarioFin = document.getElementById('horarioFin').value;
+
+            if (checkboxes.length === 0 || !descripcion || !fechaTurno || !horarioInicio || !horarioFin) {
+                alert('Por favor, completa todos los campos antes de guardar.');
+                return;
+            }
+
+            // Asignar actividad y turno a cada empleado seleccionado
+            checkboxes.forEach(checkbox => {
+                const empleado_id = checkbox.getAttribute('data-id');
+                actividadesAsignadas.push({ 
+                    empleado_id, 
+                    descripcion, 
+                    fecha: new Date().toISOString().split('T')[0],  // Fecha actual en formato 'YYYY-MM-DD'
+                    turno: {
+                        fecha: fechaTurno,
+                        horario_inicio: horarioInicio,
+                        horario_fin: horarioFin
+                    }
+                });
+            });
+
+            // Enviar las actividades asignadas al servidor
+            fetch('http://localhost:3001/guardarTareaYTurno', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(actividadesAsignadas) 
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                alert(data.mensaje);
+                actividadesAsignadas.length = 0; // Limpiar el array después de guardar
+                document.getElementById('tarea').value = ''; // Limpiar el campo de actividad
+                document.getElementById('fechaTurno').value = ''; // Limpiar fecha del turno
+                document.getElementById('horarioInicio').value = ''; // Limpiar horario de inicio
+                document.getElementById('horarioFin').value = ''; // Limpiar horario de fin
+
+                // Desmarcar todos los checkboxes
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Hubo un error al guardar las actividades y los turnos. Inténtalo de nuevo más tarde.');
+            });
+        });
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+</body>
+</html>
