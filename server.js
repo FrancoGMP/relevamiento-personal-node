@@ -1,10 +1,10 @@
 const express = require("express");
-const cors = require("cors");
+const path = require("path");
 const connection = require("./dbConnection");
 
 const app = express();
 
-app.use(cors({ origin: 'http://127.0.0.1:5500' }));
+app.use(express.static(path.join(__dirname, 'public'))); // Páginas y scripts del frontend
 app.use(express.json()); // Para analizar JSON
 
 // Ruta para asignar y guardar actividades y turnos
@@ -84,7 +84,7 @@ app.get('/obtenerReporte/:empleado_id', (req, res) => {
 const PORT = 3001;
 if (require.main === module) {
     app.listen(PORT, () => {
-        console.log(`Servidor corriendo en el puerto ${PORT}`);
+        console.log(`Aplicación disponible en http://localhost:${PORT}`);
     });
 }
 

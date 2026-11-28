@@ -130,3 +130,17 @@ test('un empleado sin actividades recibe una lista vacía', async () => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), []);
 });
+
+test('Express sirve las páginas y sus scripts', async () => {
+    for (const ruta of ['/', '/empleados.html', '/js/api.js', '/js/asignar.js', '/js/empleados.js']) {
+        const res = await fetch(baseUrl + ruta);
+        assert.equal(res.status, 200, ruta);
+    }
+});
+
+test('el código del servidor no queda publicado', async () => {
+    for (const ruta of ['/server.js', '/dbConnection.js', '/package.json']) {
+        const res = await fetch(baseUrl + ruta);
+        assert.equal(res.status, 404, ruta);
+    }
+});

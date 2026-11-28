@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Empleados</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="blue">
+        <div class="nav-wrapper">
+            <a href="#" class="brand-logo">Logo</a>
+            <ul id="nav-mobile" class="right hide-on-med-and-down">
+                <li><a href="index.html">Actividades</a></li>
+                <li><a href="empleados.html">Empleados</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Cards de Empleados -->
+        <div class="row" id="empleados-container">
+            <!-- Las cards se generarán aquí -->
+        </div>
+    </div>
+
+    <!-- Modal de Reporte -->
+    <div id="modal-reporte" class="modal">
+        <div class="modal-content">
+            <h4>Reporte de Actividades</h4>
+            <ul id="lista-actividades"></ul>
+        </div>
+        <div class="modal-footer">
+            <a href="#!" class="modal-close btn-flat">Cerrar</a>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/empleados.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+</body>
+</html>
