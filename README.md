@@ -53,6 +53,7 @@ Abre <http://localhost:3001>.
 
 | Variable | Valor predeterminado | Descripción |
 |---|---|---|
+| `HOST` | `127.0.0.1` | Dirección en la que escucha. El valor predeterminado solo admite conexiones de este equipo |
 | `PORT` | `3001` | Puerto de la aplicación |
 | `DB_HOST` | `localhost` | Servidor de base de datos |
 | `DB_PORT` | `3306` | Puerto de la base de datos |
@@ -78,6 +79,7 @@ src/
   config/            Variables de entorno y conexión
   routes/            Qué URL llama a qué función
   controllers/       Leen la petición y responden
+  validators/        Comprueban el formato de los datos recibidos
   services/          Reglas de negocio
   repositories/      Consultas SQL
 tests/               Pruebas de la API
@@ -92,6 +94,8 @@ relevamiento_app.sql Esquema de la base
 | `GET /obtenerEmpleados` | Lista de empleados |
 | `GET /obtenerReporte/:empleado_id` | Actividades de un empleado con su turno |
 | `POST /guardarTareaYTurno` | Guarda un array de asignaciones. Se guardan todas o ninguna |
+
+Los datos inválidos reciben una respuesta `400` con el motivo. Las fechas usan `AAAA-MM-DD` y las horas `HH:MM`. Un turno puede terminar al día siguiente de empezar.
 
 Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 
@@ -110,8 +114,8 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 
 Es un proyecto para uso local. **No debe publicarse en una red tal como está:**
 
-- No tiene inicio de sesión ni permisos, y acepta conexiones de otros equipos de la red.
-- El servidor casi no valida los datos que recibe.
-- El listado de empleados inserta los datos como HTML sin escaparlos.
+- No tiene inicio de sesión ni permisos. Por eso, de forma predeterminada, solo escucha en el propio equipo.
+- Los valores predeterminados usan `root` sin contraseña; en otro entorno, crea un usuario con permisos limitados.
+- No impide turnos duplicados o superpuestos.
 - No permite crear, editar ni borrar empleados, actividades o turnos desde la interfaz.
 - Las tablas `asistencias` y `reportes` existen, pero todavía no se usan.

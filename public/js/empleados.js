@@ -40,19 +40,30 @@ function cargarEmpleados() {
         .then(empleados => {
             const empleadosContainer = document.getElementById('empleados-container');
             empleados.forEach(empleado => {
-                const card = document.createElement('div');
-                card.classList.add('col', 's12', 'm6', 'l4');
-                card.innerHTML = `
-                    <div class="card">
-                        <div class="card-content">
-                            <span class="card-title">${empleado.nombre} ${empleado.apellido}</span>
-                            <p>Puesto: ${empleado.puesto}</p>
-                        </div>
-                        <div class="card-action">
-                            <a href="#modal-reporte" class="btn modal-trigger btn-generar-reporte" data-id="${empleado.id}">Generar reporte</a>
-                        </div>
-                    </div>
-                `;
+                // textContent muestra los datos como texto, aunque contengan HTML
+                const crear = (etiqueta, clase, texto) => {
+                    const elemento = document.createElement(etiqueta);
+                    elemento.className = clase;
+                    if (texto) elemento.textContent = texto;
+                    return elemento;
+                };
+
+                const boton = crear('a', 'btn modal-trigger btn-generar-reporte', 'Generar reporte');
+                boton.href = '#modal-reporte';
+                boton.dataset.id = empleado.id;
+
+                const contenido = crear('div', 'card-content');
+                contenido.append(
+                    crear('span', 'card-title', `${empleado.nombre} ${empleado.apellido}`),
+                    crear('p', '', `Puesto: ${empleado.puesto}`)
+                );
+                const acciones = crear('div', 'card-action');
+                acciones.append(boton);
+                const tarjeta = crear('div', 'card');
+                tarjeta.append(contenido, acciones);
+
+                const card = crear('div', 'col s12 m6 l4');
+                card.append(tarjeta);
                 empleadosContainer.appendChild(card);
             });
 

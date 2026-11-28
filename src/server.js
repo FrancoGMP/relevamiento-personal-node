@@ -1,7 +1,7 @@
 // Punto de entrada: solo arranca el servidor
-const { port } = require('./config/env');
+const { host, port } = require('./config/env');
 const app = require('./app');
 
-app.listen(port, () => {
+app.listen(port, host, () => {
     console.log(`Aplicación disponible en http://localhost:${port}`);
 });

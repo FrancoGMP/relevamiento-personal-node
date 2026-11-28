@@ -3,7 +3,10 @@ const api = (() => {
     async function pedir(url, opciones) {
         const response = await fetch(url, opciones);
         if (!response.ok) {
-            throw new Error(`Error ${response.status} en ${url}`);
+            const cuerpo = await response.json().catch(() => ({}));
+            const error = new Error(`Error ${response.status} en ${url}`);
+            error.mensaje = cuerpo.mensaje; // Explicación del servidor, si la envió
+            throw error;
         }
         return response.json();
     }

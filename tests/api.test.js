@@ -94,14 +94,25 @@ test('si una asignación falla no se guarda nada', async () => {
         asignacion(1, 'válida', '2026-03-02', '09:00', '10:00'),
         asignacion(999, 'empleado inexistente', '2026-03-02', '09:00', '10:00')
     ]);
-    assert.equal(res.status, 500);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { mensaje: 'Alguno de los empleados no existe' });
     assert.deepEqual(await contar(), { actividades: 0, turnos: 0 });
 });
 
-test('si falla la actividad, su turno tampoco queda guardado', async () => {
-    const res = await guardar([asignacion(1, null, '2026-03-02', '09:00', '10:00')]);
-    assert.equal(res.status, 500);
-    assert.deepEqual(await contar(), { actividades: 0, turnos: 0 });
+test('si la base falla al guardar la actividad, su turno tampoco queda guardado', async () => {
+    // El trigger simula un error de la base después de haber insertado el turno
+    await admin.query(`
+        CREATE TRIGGER fallo_simulado BEFORE INSERT ON actividades FOR EACH ROW
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fallo simulado'
+    `);
+    try {
+        const res = await guardar([asignacion(1, 'A', '2026-03-02', '09:00', '10:00')]);
+        assert.equal(res.status, 500);
+        assert.deepEqual(await res.json(), { mensaje: 'Error al guardar las actividades y los turnos' });
+        assert.deepEqual(await contar(), { actividades: 0, turnos: 0 });
+    } finally {
+        await admin.query('DROP TRIGGER fallo_simulado');
+    }
 });
 
 test('el reporte devuelve una fila por actividad, con los datos de su turno', async () => {
@@ -167,8 +178,58 @@ test('guardar sin actividades responde 400', async () => {
     }
 });
 
-test('una asignación sin turno responde un error en JSON', async () => {
-    const res = await guardar([{ empleado_id: 1, descripcion: 'A', fecha: '2026-03-01' }]);
-    assert.equal(res.status, 500);
-    assert.deepEqual(await res.json(), { mensaje: 'Error al guardar las actividades y los turnos' });
+test('se rechazan los datos inválidos sin guardar nada', async () => {
+    const valida = asignacion(1, 'A', '2026-03-02', '09:00', '10:00');
+    const conTurno = cambios => ({ ...valida, turno: { ...valida.turno, ...cambios } });
+    const casos = {
+        'elemento nulo': null,
+        'sin empleado': { ...valida, empleado_id: undefined },
+        'empleado no numérico': { ...valida, empleado_id: '1abc' },
+        'empleado cero': { ...valida, empleado_id: 0 },
+        'descripción nula': { ...valida, descripcion: null },
+        'descripción en blanco': { ...valida, descripcion: '   ' },
+        'descripción demasiado larga': { ...valida, descripcion: 'ñ'.repeat(40000) },
+        'fecha inexistente': { ...valida, fecha: '2026-02-30' },
+        'fecha con otro formato': { ...valida, fecha: '01/03/2026' },
+        'sin turno': { ...valida, turno: undefined },
+        'fecha de turno vacía': conTurno({ fecha: '' }),
+        'hora de inicio imposible': conTurno({ horario_inicio: '25:00' }),
+        'hora de fin con texto': conTurno({ horario_fin: 'tarde' })
+    };
+
+    for (const [nombre, caso] of Object.entries(casos)) {
+        // Una asignación válida delante comprueba que se rechaza el envío completo
+        const res = await guardar([valida, caso]);
+        assert.equal(res.status, 400, nombre);
+        assert.match((await res.json()).mensaje, /^Asignación 2: /, nombre);
+    }
+    assert.deepEqual(await contar(), { actividades: 0, turnos: 0 });
+});
+
+test('se aceptan el ID como texto y los turnos que cruzan la medianoche', async () => {
+    // El navegador envía el ID como texto
+    const res = await guardar([asignacion('1', 'noche', '2026-03-02', '22:00', '06:00')]);
+    assert.equal(res.status, 200);
+});
+
+test('un JSON mal formado responde 400 sin detalles internos', async () => {
+    const res = await fetch(`${baseUrl}/guardarTareaYTurno`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '[{'
+    });
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { mensaje: 'La petición no es válida' });
+});
+
+test('el reporte rechaza un ID que no es un número', async () => {
+    for (const id of ['abc', '1abc', '0', '-1']) {
+        const res = await fetch(`${baseUrl}/obtenerReporte/${id}`);
+        assert.equal(res.status, 400, id);
+    }
+});
+
+test('por defecto el servidor solo escucha en este equipo', () => {
+    const { host } = require('../src/config/env');
+    assert.equal(host, process.env.HOST || '127.0.0.1');
 });

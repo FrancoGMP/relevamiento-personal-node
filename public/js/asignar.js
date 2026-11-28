@@ -80,7 +80,7 @@ document.getElementById('guardar').addEventListener('click', function() {
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('Hubo un error al guardar las actividades y los turnos. Inténtalo de nuevo más tarde.');
+        alert(error.mensaje || 'Hubo un error al guardar las actividades y los turnos. Inténtalo de nuevo más tarde.');
     })
     .finally(() => {
         boton.disabled = false;
