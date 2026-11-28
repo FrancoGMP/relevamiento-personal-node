@@ -43,11 +43,11 @@ const TRAMAS = [
 export const nombreOrdenado = ({ apellido, nombre, activo }: { apellido: string; nombre: string; activo: boolean }) =>
     `${apellido}, ${nombre}${activo ? '' : ' (de baja)'}`;
 
-function Tramo({ serie, ancho }: { serie: number; ancho: number }) {
+export function Tramo({ serie, ancho }: { serie: number; ancho: number }) {
     return <Box sx={[{ width: `${ancho}%`, height: 12, boxSizing: 'border-box' }, TRAMAS[serie]!]} />;
 }
 
-function Muestra({ serie }: { serie: number }) {
+export function Muestra({ serie }: { serie: number }) {
     return (
         <Box aria-hidden component="span" sx={{ display: 'inline-block', width: 16, mr: 0.5 }}>
             <Tramo serie={serie} ancho={100} />

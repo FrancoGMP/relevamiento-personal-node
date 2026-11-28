@@ -74,6 +74,8 @@ export const api = {
     misActividades: () => pedir<FilaReporte[]>('/mis/actividades'),
     marcarTarea: (id: number, hecha: boolean) =>
         enviar<{ mensaje: string }>(`/mis/actividades/${id}/hecha`, 'PUT', { hecha }),
+    misEstadisticas: (desde: string, hasta: string) =>
+        pedir<ResumenEmpleado>(`/mis/estadisticas?${new URLSearchParams({ desde, hasta })}`),
     misAsistencias: () => pedir<Asistencia[]>('/mis/asistencias'),
     registrarAsistencia: (tipo: 'entrada' | 'salida') =>
         enviar<{ mensaje: string }>(`/mis/asistencias/${tipo}`, 'POST', {}),

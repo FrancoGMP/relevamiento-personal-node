@@ -1,4 +1,4 @@
-// Pruebas del resumen (GET /estadisticas). Necesitan MySQL/MariaDB encendido.
+// Pruebas del resumen (GET /estadisticas y /mis/estadisticas). Necesitan MySQL/MariaDB encendido.
 const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { preparar } = require('./ayuda');
@@ -445,4 +445,105 @@ test('las opciones de empleado incluyen las bajas, sin datos personales, solo pa
 
     assert.equal((await pedir('/estadisticas/empleados')).status, 401);
     assert.equal((await pedir('/estadisticas/empleados', { sesion: uno })).status, 403);
+});
+
+// Lo propio del empleado (GET /mis/estadisticas)
+
+const consultaPropia = (desde, hasta, extra = '') => `/mis${consulta(desde, hasta, extra)}`;
+
+// Datos distintos para cada empleado, para que se note si se mezclan; devuelve lo esperado del empleado 1
+async function datosDeAmbos() {
+    await turno('2020-03-02', '09:00', '13:00', 1);
+    await registro('2020-03-02 09:00', '2020-03-02 10:00', 1);
+    await turno('2020-03-02', '09:00', '11:00', 2);
+    await actividad('2020-03-02', null, null, 2);
+    return {
+        id: 1, nombre: 'Uno', apellido: 'Prueba', activo: true, ...CERO,
+        minutos_registrados: 60, minutos_asignados: 240, dias_con_registro: 1
+    };
+}
+
+test('mis cifras: sin sesión responde 401 y al administrador 403', async () => {
+    const rutas = [
+        consultaPropia('2020-03-01', '2020-03-31'),
+        consultaPropia('2020-03-01', '2020-03-31', '&empleado_id=1'),
+        '/mis/estadisticas'
+    ];
+    for (const ruta of rutas) {
+        const anonima = await pedir(ruta);
+        assert.equal(anonima.status, 401, ruta);
+        assert.deepEqual(await anonima.json(), SIN_SESION);
+
+        const administrador = await pedir(ruta, { sesion: jefa });
+        assert.equal(administrador.status, 403, ruta);
+        assert.deepEqual(await administrador.json(), SIN_PERMISO);
+    }
+});
+
+test('mis cifras: rechaza con 400 fechas, orden y periodo no válidos', async () => {
+    const FECHA_INICIAL = 'La fecha inicial no es válida';
+    const FECHA_FINAL = 'La fecha final no es válida';
+    const casos = [
+        ['', FECHA_INICIAL],
+        ['hasta=2026-03-31', FECHA_INICIAL],
+        ['desde=2026-03-01', FECHA_FINAL],
+        ['desde=2026-02-30&hasta=2026-03-31', FECHA_INICIAL],
+        ['desde=2026-03-01&hasta=hoy', FECHA_FINAL],
+        ['desde=2026-03-01&desde=2026-03-02&hasta=2026-03-31', FECHA_INICIAL],
+        ['desde=2026-03-01&hasta=2026-03-31&hasta=2026-03-31', FECHA_FINAL],
+        ['desde=2026-03-02&hasta=2026-03-01', 'La fecha final no puede ser anterior a la inicial'],
+        ['desde=2026-01-01&hasta=2027-01-02', 'El periodo no puede superar un año']
+    ];
+    for (const [parametros, mensaje] of casos) {
+        const res = await pedir(`/mis/estadisticas?${parametros}`, { sesion: uno });
+        assert.equal(res.status, 400, parametros);
+        assert.deepEqual(await res.json(), { mensaje }, parametros);
+    }
+});
+
+test('mis cifras: devuelve un objeto solo con las cifras propias', async () => {
+    const esperado = await datosDeAmbos();
+    const res = await pedir(consultaPropia('2020-03-01', '2020-03-31'), { sesion: uno });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), esperado);
+});
+
+test('mis cifras: ignora cualquier empleado_id de la URL', async () => {
+    const esperado = await datosDeAmbos();
+    const extras = [
+        'empleado_id=2',
+        'empleado_id=999999',
+        'empleado_id=2&empleado_id=2',
+        'empleado_id=1&empleado_id=2',
+        'empleado_id[]=2',
+        'empleado_id[a]=2',
+        'empleado_id=',
+        'empleado_id=abc',
+        'empleado_id=-1'
+    ];
+    for (const extra of extras) {
+        const res = await pedir(consultaPropia('2020-03-01', '2020-03-31', `&${extra}`), { sesion: uno });
+        assert.equal(res.status, 200, extra);
+        assert.deepEqual(await res.json(), esperado, extra);
+    }
+});
+
+test('mis cifras: un empleado dado de baja no accede', async () => {
+    // Sesión aparte: la baja la destruye
+    const sesion = await contexto.iniciarSesion('empleado.uno');
+    const ruta = consultaPropia('2020-03-01', '2020-03-31');
+    assert.equal((await pedir(ruta, { sesion })).status, 200);
+
+    try {
+        // Por la ruta real: además de la ficha, desactiva la cuenta
+        const baja = await pedir('/empleados/1/activo', { sesion: jefa, metodo: 'PUT', cuerpo: { activo: false } });
+        assert.equal(baja.status, 200);
+
+        const res = await pedir(ruta, { sesion });
+        assert.equal(res.status, 401);
+        assert.deepEqual(await res.json(), SIN_SESION);
+        assert.equal((await contexto.entrar('empleado.uno')).status, 401);
+    } finally {
+        await admin.query("UPDATE usuarios SET activo = TRUE WHERE usuario = 'empleado.uno'");
+    }
 });

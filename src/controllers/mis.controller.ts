@@ -4,7 +4,9 @@ import * as actividadesRepository from '../repositories/actividades.repository';
 import * as asistenciasRepository from '../repositories/asistencias.repository';
 import * as actividadesService from '../services/actividades.service';
 import * as asistenciasService from '../services/asistencias.service';
+import * as estadisticasService from '../services/estadisticas.service';
 import { esId } from '../validators/asignaciones.validator';
+import { leerFiltro } from '../validators/estadisticas.validator';
 import { responderError } from './errores';
 
 const empleadoActual = (res: Response): number => res.locals.cuenta.empleado_id;
@@ -37,6 +39,21 @@ export async function asistencias(req: Request, res: Response): Promise<void> {
         res.json(await asistenciasRepository.listarPorEmpleado(empleadoActual(res)));
     } catch (err) {
         responderError(res, err, 'Error al obtener tu asistencia');
+    }
+}
+
+export async function estadisticas(req: Request, res: Response): Promise<void> {
+    // Solo se leen las fechas: cualquier empleado_id de la petición se ignora
+    const filtro = leerFiltro({ desde: req.query.desde, hasta: req.query.hasta });
+    if ('problema' in filtro) {
+        res.status(400).json({ mensaje: filtro.problema });
+        return;
+    }
+    try {
+        const [propio] = await estadisticasService.resumir({ ...filtro.datos, empleadoId: empleadoActual(res) });
+        res.json(propio);
+    } catch (err) {
+        responderError(res, err, 'Error al obtener tus horas');
     }
 }
 

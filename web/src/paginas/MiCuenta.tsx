@@ -1,4 +1,4 @@
-// Vista del empleado: asistencia, turnos y actividades propias
+// Vista del empleado: asistencia, horas, turnos y actividades propias
 import { useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -13,6 +13,7 @@ import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { api, ErrorDeApi } from '../api';
+import { MisHoras } from '../componentes/MisHoras';
 import { usarAlVolver } from '../usarAlVolver';
 import { describirTurno, estadoDeTarea, momento } from '../formato';
 import type { Asistencia, FilaReporte } from '../../../src/types/dominio';
@@ -147,6 +148,8 @@ export function MiCuenta() {
                     </Button>
                 </CardActions>
             </Card>
+
+            <MisHoras version={asistencias} />
 
             <section>
                 <Typography variant="h6" component="h2">Mis actividades</Typography>

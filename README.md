@@ -13,6 +13,7 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 - Resumen para el administrador, con gráficos de horas registradas y asignadas, tareas y asistencia por empleado y periodo.
 - Consultar el reporte de actividades y turnos de un empleado, corregirlas y borrarlas.
 - Cada empleado ve sus turnos y actividades y marca las hechas. Puede deshacerlo el mismo día.
+- Cada empleado ve sus horas registradas y asignadas de la semana y del mes.
 - Cada empleado registra su entrada y salida, con la hora del servidor de base de datos. El administrador corrige los registros. Una entrada sin salida durante 16 horas queda pendiente de corrección. No se registra la ubicación.
 
 ## Tecnologías
@@ -177,6 +178,7 @@ relevamiento_app.sql Esquema de la base
 | `GET /mis/actividades` | Empleado | Sus actividades, con `completada_en` y `puede_deshacer` |
 | `PUT /mis/actividades/:actividad_id/hecha` | Empleado | `{ "hecha": true }` o `false` |
 | `GET /mis/asistencias` | Empleado | Sus últimos 30 registros |
+| `GET /mis/estadisticas?desde&hasta` | Empleado | Sus cifras del periodo, con los campos de "Cómo se calcula el resumen" |
 | `POST /mis/asistencias/entrada` y `/salida` | Empleado | Registran la hora actual |
 | `GET /estadisticas?desde&hasta&empleado_id` | Administrador | Cifras por empleado de un periodo de hasta 366 días; `empleado_id` es opcional |
 | `GET /estadisticas/empleados` | Administrador | `id`, `nombre`, `apellido` y `activo` de todos, para filtrar el resumen |

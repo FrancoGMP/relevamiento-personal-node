@@ -47,6 +47,7 @@ const cambioPropio = [requiereSesion, soloEmpleado, requiereTokenCsrf];
 router.get('/mis/actividades', propio, mis.actividades);
 router.put('/mis/actividades/:actividad_id/hecha', cambioPropio, mis.marcarActividad);
 router.get('/mis/asistencias', propio, mis.asistencias);
+router.get('/mis/estadisticas', propio, mis.estadisticas);
 router.post('/mis/asistencias/entrada', cambioPropio, mis.entrada);
 router.post('/mis/asistencias/salida', cambioPropio, mis.salida);
 

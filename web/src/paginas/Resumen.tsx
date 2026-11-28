@@ -9,12 +9,10 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { api, ErrorDeApi } from '../api';
 import { nombreOrdenado, TablaBarras } from '../componentes/TablaBarras';
-import { fecha } from '../formato';
+import { duracion, fecha } from '../formato';
 import { PERIODOS, rangoDe, type Periodo, type Rango } from '../periodos';
 import { usarAlVolver } from '../usarAlVolver';
 import type { OpcionEmpleado, ResumenEmpleado } from '../../../src/types/dominio';
-
-const duracion = (minutos: number) => `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')}`;
 
 export function Resumen() {
     const [periodo, setPeriodo] = useState<Periodo>('semana');
