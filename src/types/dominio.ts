@@ -83,3 +83,29 @@ export interface CorreccionAsistencia {
     entrada: string;
     salida: string | null;
 }
+
+export interface FiltroEstadisticas {
+    desde: string; // 'AAAA-MM-DD', incluida
+    hasta: string; // 'AAAA-MM-DD', incluida
+    empleadoId: number | null; // null = todos
+}
+
+// Lo mínimo para elegir empleado en el resumen, incluidas las bajas
+export interface OpcionEmpleado {
+    id: number;
+    nombre: string;
+    apellido: string;
+    activo: boolean;
+}
+
+export interface ResumenEmpleado extends OpcionEmpleado {
+    minutos_registrados: number;
+    minutos_asignados: number;
+    tareas_hechas: number;
+    tareas_vencidas: number;
+    tareas_en_plazo: number;
+    tareas_sin_turno: number; // Pendientes sin turno
+    dias_con_registro: number;
+    dias_sin_registro: number;
+    jornadas_por_corregir: number;
+}

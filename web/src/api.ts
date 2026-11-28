@@ -1,7 +1,7 @@
 // Llamadas al servidor. Las URL son relativas: Express sirve las páginas y la API.
 import type {
     AsignacionNueva, Asistencia, CambioActividad, CodigoActivacion, CorreccionAsistencia, DatosEmpleado, Empleado,
-    FichaEmpleado, FilaReporte, SesionActual
+    FichaEmpleado, FilaReporte, OpcionEmpleado, ResumenEmpleado, SesionActual
 } from '../../src/types/dominio';
 
 // Aviso para volver a la pantalla de entrada cuando la sesión deja de valer
@@ -53,6 +53,12 @@ export const api = {
     activar: (codigo: string, usuario: string, contrasena: string) =>
         enviar<{ mensaje: string }>('/activacion', 'POST', { codigo, usuario, contrasena }),
     obtenerFichas: () => pedir<FichaEmpleado[]>('/empleados'),
+    obtenerEstadisticas: (desde: string, hasta: string, empleadoId?: number) => {
+        const filtro = new URLSearchParams({ desde, hasta });
+        if (empleadoId) filtro.set('empleado_id', String(empleadoId));
+        return pedir<ResumenEmpleado[]>(`/estadisticas?${filtro}`);
+    },
+    obtenerOpcionesDeEmpleado: () => pedir<OpcionEmpleado[]>('/estadisticas/empleados'),
     crearEmpleado: (datos: DatosEmpleado) => enviar<CodigoActivacion & { id: number }>('/empleados', 'POST', datos),
     editarEmpleado: (id: number, datos: DatosEmpleado) => enviar<{ mensaje: string }>(`/empleados/${id}`, 'PUT', datos),
     cambiarActivo: (id: number, activo: boolean) =>

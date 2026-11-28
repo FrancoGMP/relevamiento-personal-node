@@ -10,6 +10,7 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 - El DNI se guarda sin puntos ni espacios y en mayúsculas.
 - Asignar una actividad y un turno a uno o varios empleados a la vez.
 - Ver el listado de empleados.
+- Resumen para el administrador, con gráficos de horas registradas y asignadas, tareas y asistencia por empleado y periodo.
 - Consultar el reporte de actividades y turnos de un empleado, corregirlas y borrarlas.
 - Cada empleado ve sus turnos y actividades y marca las hechas. Puede deshacerlo el mismo día.
 - Cada empleado registra su entrada y salida, con la hora del servidor de base de datos. El administrador corrige los registros. Una entrada sin salida durante 16 horas queda pendiente de corrección. No se registra la ubicación.
@@ -177,11 +178,13 @@ relevamiento_app.sql Esquema de la base
 | `PUT /mis/actividades/:actividad_id/hecha` | Empleado | `{ "hecha": true }` o `false` |
 | `GET /mis/asistencias` | Empleado | Sus últimos 30 registros |
 | `POST /mis/asistencias/entrada` y `/salida` | Empleado | Registran la hora actual |
+| `GET /estadisticas?desde&hasta&empleado_id` | Administrador | Cifras por empleado de un periodo de hasta 366 días; `empleado_id` es opcional |
+| `GET /estadisticas/empleados` | Administrador | `id`, `nombre`, `apellido` y `activo` de todos, para filtrar el resumen |
 | `GET /obtenerEmpleados` | Administrador | Empleados activos, para asignar |
 | `GET /obtenerReporte/:empleado_id` | Administrador, o el propio empleado | Actividades de un empleado con su turno |
 | `POST /guardarTareaYTurno` | Administrador | Guarda un array de asignaciones. Se guardan todas o ninguna |
 
-Sin sesión se responde `401`, sin permiso `403`, si en la gestión de empleados el empleado no existe `404` y con demasiados intentos `429`. Las peticiones con sesión que modifican datos exigen la cabecera `X-CSRF-Token` con el valor `csrf` de la sesión.
+Sin sesión se responde `401`, sin permiso `403`, si en la gestión de empleados o en el resumen el empleado no existe `404` y con demasiados intentos `429`. Las peticiones con sesión que modifican datos exigen la cabecera `X-CSRF-Token` con el valor `csrf` de la sesión.
 
 Los datos inválidos reciben una respuesta `400` con el motivo. Las fechas usan `AAAA-MM-DD` y las horas `HH:MM`. Un turno puede terminar al día siguiente de empezar.
 
@@ -198,6 +201,18 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 ]
 ```
 
+### Cómo se calcula el resumen
+
+`GET /estadisticas` devuelve un array con `id`, `nombre`, `apellido`, `activo` y estas cifras. Incluye a los empleados activos y a las bajas con datos en el periodo; una baja pedida con `empleado_id` aparece aunque no los tenga.
+
+| Campo | Qué cuenta |
+|---|---|
+| `minutos_registrados` | Jornadas con salida, en el día de su entrada |
+| `minutos_asignados` | Turnos del periodo, también los futuros. El tiempo repetido o superpuesto cuenta una vez; con inicio igual a fin, cero. El que cruza la medianoche es del día en que empieza |
+| `tareas_hechas`, `tareas_vencidas`, `tareas_en_plazo`, `tareas_sin_turno` | Tareas según la fecha de su turno o, si no tienen, la de registro. Las tres últimas son pendientes |
+| `dias_con_registro`, `dias_sin_registro` | Días con turnos terminados, según haya o no una entrada desde 4 horas antes del inicio hasta el fin de alguno |
+| `jornadas_por_corregir` | Entradas sin salida desde hace 16 horas o más |
+
 ## Limitaciones conocidas
 
 **No debe publicarse en internet todavía:**
@@ -212,4 +227,5 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 - El límite de intentos se guarda en memoria: se reinicia al reiniciar la aplicación.
 - Pendiente antes de abrirla a internet, además de HTTPS: limitar las comprobaciones de contraseña simultáneas y los intentos en total y por cuenta; configurar `trust proxy`; cookie siempre `Secure`; exigir `SESSION_SECRET`; lista configurable de nombres y orígenes admitidos; y registrar quién falla al entrar.
 - No impide turnos duplicados o superpuestos.
+- El resumen no distingue ausencias justificadas: no hay vacaciones, festivos ni licencias. Los turnos de quien está de baja siguen contando, y borrar o corregir datos cambia las cifras de periodos pasados.
 - La tabla `reportes` existe, pero todavía no se usa.

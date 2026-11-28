@@ -1,4 +1,4 @@
-// Entrada, barra de navegación y pantalla según la dirección (#/ o #/empleados)
+// Entrada, barra de navegación y pantalla según la dirección (#/, #/empleados o #/resumen)
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
@@ -12,11 +12,13 @@ import { Asignar } from './paginas/Asignar';
 import { Empleados } from './paginas/Empleados';
 import { InicioSesion } from './paginas/InicioSesion';
 import { MiCuenta } from './paginas/MiCuenta';
+import { Resumen } from './paginas/Resumen';
 import type { SesionActual } from '../../src/types/dominio';
 
 const PANTALLAS = [
     { ruta: '#/', titulo: 'Actividades' },
-    { ruta: '#/empleados', titulo: 'Empleados' }
+    { ruta: '#/empleados', titulo: 'Empleados' },
+    { ruta: '#/resumen', titulo: 'Resumen' }
 ];
 
 // Texto que solo leen los lectores de pantalla (el tamaño se fija donde se usa)
@@ -33,7 +35,7 @@ export function App() {
     const [sesion, setSesion] = useState<SesionActual | null | undefined>(undefined);
     const [fallo, setFallo] = useState('');
 
-    const actual = hash === '#/empleados' ? '#/empleados' : '#/';
+    const actual = PANTALLAS.some(pantalla => pantalla.ruta === hash) ? hash : '#/';
     const esAdministrador = sesion?.rol === 'administrador';
     const titulo = !sesion ? 'Iniciar sesión'
         : esAdministrador ? PANTALLAS.find(pantalla => pantalla.ruta === actual)!.titulo
@@ -100,7 +102,8 @@ export function App() {
                 {fallo && <Alert severity="error" sx={{ mb: 2 }}>{fallo}</Alert>}
                 {!esAdministrador
                     ? <MiCuenta />
-                    : actual === '#/empleados' ? <Empleados /> : <Asignar />}
+                    : actual === '#/empleados' ? <Empleados />
+                    : actual === '#/resumen' ? <Resumen /> : <Asignar />}
             </Container>
         </>
     );

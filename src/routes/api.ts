@@ -7,6 +7,7 @@ import * as sesion from '../controllers/sesion.controller';
 import * as activacion from '../controllers/activacion.controller';
 import * as mis from '../controllers/mis.controller';
 import * as registros from '../controllers/registros.controller';
+import * as estadisticas from '../controllers/estadisticas.controller';
 import {
     requiereSesion, soloAdministrador, administradorOElMismoEmpleado, requiereTokenCsrf, limiteDeIntentos,
     limiteDeActivacion, soloEmpleado
@@ -20,6 +21,8 @@ router.get('/sesion', requiereSesion, sesion.consultar);
 router.delete('/sesion', requiereSesion, requiereTokenCsrf, sesion.cerrar);
 
 router.get('/obtenerEmpleados', requiereSesion, soloAdministrador, empleados.listar);
+router.get('/estadisticas', requiereSesion, soloAdministrador, estadisticas.consultar);
+router.get('/estadisticas/empleados', requiereSesion, soloAdministrador, estadisticas.opciones);
 router.get('/obtenerReporte/:empleado_id', requiereSesion, administradorOElMismoEmpleado, reportes.porEmpleado);
 router.post('/guardarTareaYTurno', requiereSesion, soloAdministrador, requiereTokenCsrf, asignaciones.guardar);
 
