@@ -147,18 +147,41 @@ test('un empleado sin actividades recibe una lista vacía', async () => {
     assert.deepEqual(await res.json(), []);
 });
 
-test('Express sirve las páginas y sus scripts', async () => {
-    for (const ruta of ['/', '/empleados.html', '/js/api.js', '/js/asignar.js', '/js/empleados.js']) {
+test('Express sirve la página y sus scripts compilados', async () => {
+    const pagina = await fetch(`${baseUrl}/`);
+    assert.equal(pagina.status, 200);
+    assert.match(pagina.headers.get('content-type'), /^text\/html/);
+
+    // El nombre del script cambia en cada compilación: se toma de la propia página
+    const scripts = [...(await pagina.text()).matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(m => m[1]);
+    assert.ok(scripts.length > 0, 'la página no carga ningún script');
+    for (const ruta of scripts) {
+        assert.match(ruta, /^\/assets\/[^/]+\.js$/);
         const res = await fetch(baseUrl + ruta);
         assert.equal(res.status, 200, ruta);
+        // Con nosniff el navegador solo ejecuta módulos servidos como JavaScript
+        assert.match(res.headers.get('content-type'), /javascript/, ruta);
     }
 });
 
-test('el código del servidor no queda publicado', async () => {
-    for (const ruta of ['/src/app.ts', '/src/config/db.ts', '/dist/app.js', '/package.json']) {
+test('el código fuente y el del servidor no quedan publicados', async () => {
+    const rutas = [
+        '/src/app.ts', '/src/config/db.ts', '/dist/app.js', '/package.json',
+        '/app.js', '/server.js', '/config/db.js', '/..%2fapp.js', '/..%2fconfig%2fdb.js',
+        '/web/src/main.tsx', '/web/src/App.tsx', '/web/src/api.ts', '/web/index.html',
+        '/src/main.tsx', '/main.tsx', '/App.tsx', '/api.ts', '/src/types/dominio.ts',
+        '/vite.config.mts', '/tsconfig.json', '/web/tsconfig.json', '/.env'
+    ];
+    for (const ruta of rutas) {
         const res = await fetch(baseUrl + ruta);
         assert.equal(res.status, 404, ruta);
     }
+});
+
+test('la carpeta publicada no contiene fuentes ni mapas de código', () => {
+    const publicados = fs.readdirSync(path.join(__dirname, '..', 'dist', 'public'), { recursive: true });
+    assert.ok(publicados.includes('index.html'));
+    assert.deepEqual(publicados.filter(archivo => /\.(ts|tsx|mts|cts|map)$/i.test(archivo)), []);
 });
 
 test('obtenerEmpleados devuelve solo los campos que usa el frontend', async () => {

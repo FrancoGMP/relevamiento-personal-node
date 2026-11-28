@@ -11,7 +11,6 @@ const { spawn } = require('node:child_process');
 process.env.DB_NAME = 'relevamiento_app_test';
 
 const SERVIDOR = path.join(__dirname, '..', 'dist', 'server.js');
-const MATERIALIZE = 'https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/';
 
 // fetch no permite fijar la cabecera Host, por eso se usa node:http
 const pedir = (puerto, { ruta = '/', metodo = 'GET', host, cabeceras = {}, cuerpo } = {}) =>
@@ -48,11 +47,14 @@ const comprobarCabeceras = (res, caso) => {
 describe('peticiones a la aplicación', () => {
     let server;
     let puerto;
+    let script; // Ruta del script compilado: su nombre cambia en cada compilación
 
     before(async () => {
         const app = require('../dist/app');
         await new Promise(resolve => { server = app.listen(0, '127.0.0.1', resolve); });
         puerto = server.address().port;
+        script = (await pedir(puerto)).texto.match(/<script\b[^>]*\bsrc="(\/assets\/[^"]+\.js)"/i)?.[1];
+        assert.ok(script, 'la página no carga ningún script de /assets/');
     });
 
     after(async () => {
@@ -119,8 +121,8 @@ describe('peticiones a la aplicación', () => {
     test('el filtro de Host protege las páginas, los scripts y la API', async () => {
         const peticiones = [
             { ruta: '/' },
-            { ruta: '/empleados.html' },
-            { ruta: '/js/api.js' },
+            { ruta: '/index.html' },
+            { ruta: script },
             { ruta: '/obtenerEmpleados' },
             { ruta: '/obtenerReporte/1' },
             { ruta: '/no-existe' },
@@ -144,7 +146,7 @@ describe('peticiones a la aplicación', () => {
     test('las respuestas correctas y de error llevan las cabeceras de seguridad', async () => {
         const casos = [
             [200, { ruta: '/' }],
-            [200, { ruta: '/js/api.js' }],
+            [200, { ruta: script }],
             [400, { ruta: '/obtenerReporte/abc' }],
             [400, {
                 ruta: '/guardarTareaYTurno',
@@ -171,34 +173,41 @@ describe('peticiones a la aplicación', () => {
         assert.equal(res.cabeceras['content-security-policy'], "default-src 'none'");
     });
 
-    test('la política de contenido solo admite scripts propios y de Materialize, nunca en línea', async () => {
+    test('la política de contenido solo admite scripts propios, nunca en línea ni externos', async () => {
         const res = await pedir(puerto);
         const politica = directivas(res.cabeceras['content-security-policy']);
         assert.deepEqual(politica['default-src'], ["'self'"]);
-        assert.deepEqual(politica['script-src'], ["'self'", MATERIALIZE]);
+        assert.deepEqual(politica['script-src'], ["'self'"]);
+        // Estas directivas tendrían prioridad sobre script-src
+        assert.equal(politica['script-src-elem'], undefined);
+        assert.equal(politica['script-src-attr'], undefined);
+        // Ninguna directiva admite otro origen
+        for (const [nombre, valores] of Object.entries(politica)) {
+            for (const valor of valores) {
+                assert.match(valor, /^('self'|'none'|'unsafe-inline'|data:)$/, `${nombre}: ${valor}`);
+            }
+        }
         assert.deepEqual(politica['object-src'], ["'none'"]);
         assert.deepEqual(politica['base-uri'], ["'self'"]);
         assert.deepEqual(politica['form-action'], ["'self'"]);
     });
 
-    test('las páginas no usan scripts que la política de contenido bloquearía', async () => {
-        for (const ruta of ['/', '/empleados.html']) {
-            const { status, texto } = await pedir(puerto, { ruta });
-            assert.equal(status, 200, ruta);
+    test('la página no usa scripts en línea ni recursos de otros orígenes', async () => {
+        const { status, texto } = await pedir(puerto);
+        assert.equal(status, 200);
 
-            const scripts = [...texto.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-            assert.ok(scripts.length > 0, ruta);
-            for (const [, atributos, contenido] of scripts) {
-                assert.equal(contenido.trim(), '', `${ruta}: script en línea`);
-                const origen = atributos.match(/\bsrc="([^"]+)"/)?.[1];
-                assert.ok(origen, `${ruta}: script sin src`);
-                if (/^(https?:)?\/\//.test(origen)) {
-                    assert.ok(origen.startsWith(MATERIALIZE), `${ruta}: ${origen}`);
-                }
-            }
-            assert.doesNotMatch(texto, /<[^>]+\son[a-z]+\s*=/i, `${ruta}: manejador en línea`);
-            assert.doesNotMatch(texto, /javascript:/i, ruta);
+        const scripts = [...texto.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+        assert.ok(scripts.length > 0);
+        for (const [, atributos, contenido] of scripts) {
+            assert.equal(contenido.trim(), '', 'script en línea');
+            assert.match(atributos, /\bsrc="[^"]+"/, 'script sin src');
         }
+        // Scripts, hojas de estilo y demás recursos: solo rutas del propio servidor
+        for (const [, origen] of texto.matchAll(/\s(?:src|href)\s*=\s*["']?([^"'\s>]+)/gi)) {
+            assert.match(origen, /^\/(?![/\\])/, `recurso externo o relativo: ${origen}`);
+        }
+        assert.doesNotMatch(texto, /<[^>]+\son[a-z]+\s*=/i, 'manejador en línea');
+        assert.doesNotMatch(texto, /javascript:/i);
     });
 });
 

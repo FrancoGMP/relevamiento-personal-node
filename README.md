@@ -12,11 +12,11 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 
 - Node.js y Express, con el backend en TypeScript (se compila a `dist/`)
 - MySQL o MariaDB (por ejemplo, la incluida en XAMPP), mediante `mysql2`
-- HTML y JavaScript sin framework, con Materialize desde CDN (requiere internet)
+- React y TypeScript con MUI, compilado con Vite (no usa CDN)
 
 ## Requisitos
 
-- Node.js 20.12 o superior (probado con la versión 24)
+- Node.js 20.19 o superior, o 22.12 o superior (probado con la versión 24)
 - MySQL o MariaDB en ejecución (probado con MariaDB 10.4)
 
 ## Instalación
@@ -48,7 +48,7 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 npm start
 ```
 
-`npm start` y `npm test` compilan antes de ejecutar. `npm run build` solo compila y comprueba los tipos. Tras cambiar el código, vuelve a arrancar la aplicación. Compilar necesita las dependencias de desarrollo: no instales con `--omit=dev`.
+`npm start` y `npm test` compilan antes de ejecutar. `npm run build` solo compila (backend y frontend) y comprueba los tipos. Para trabajar en el frontend con recarga automática, deja `npm start` abierto y ejecuta en otra terminal `npm run dev:web`. Requiere que la aplicación use el puerto 3001 y solo admite conexiones de este equipo. Tras cambiar el código, vuelve a arrancar la aplicación. Compilar necesita las dependencias de desarrollo: no instales con `--omit=dev`.
 
 Abre <http://localhost:3001>.
 
@@ -78,8 +78,7 @@ Las pruebas crean y borran bases, así que necesitan un usuario con más permiso
 ## Seguridad
 
 - Solo se atienden peticiones dirigidas a `localhost`, `127.0.0.1` o `[::1]`; las demás reciben `403`.
-- Las respuestas incluyen cabeceras de seguridad. La política de contenido solo admite scripts propios y los de Materialize en `cdnjs.cloudflare.com`, nunca en línea.
-- Los archivos del CDN se cargan con verificación de integridad (SRI). Si cambias su versión, actualiza la firma.
+- Las respuestas incluyen cabeceras de seguridad. La política de contenido solo admite scripts propios, nunca en línea ni de otros sitios.
 
 ## Pruebas
 
@@ -92,7 +91,7 @@ Salvo las de `tests/seguridad.test.js`, necesitan la base de datos encendida y u
 ## Estructura
 
 ```
-public/              Páginas y scripts del navegador
+web/                 Frontend (React): pantallas, componentes y llamadas a la API
 src/
   server.ts          Punto de entrada
   app.ts             Configuración de Express
@@ -105,7 +104,7 @@ src/
   repositories/      Consultas SQL
   types/             Tipos del dominio
   utils/             Funciones de apoyo
-dist/                Código compilado (no se sube a git)
+dist/                Backend y frontend compilados (no se sube a git)
 tests/               Pruebas de la API
 consultas.js         Carga de empleados de ejemplo
 relevamiento_app.sql Esquema de la base

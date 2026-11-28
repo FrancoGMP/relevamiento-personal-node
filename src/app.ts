@@ -16,7 +16,7 @@ app.disable('x-powered-by');
 app.use(cabeceras);
 app.use(soloEsteEquipo); // Antes que las páginas y la API
 
-app.use(express.static(path.join(__dirname, '..', 'public'))); // Páginas y scripts del frontend
+app.use(express.static(path.join(__dirname, 'public'))); // Frontend compilado por Vite
 app.use(express.json()); // Para analizar JSON
 app.use(apiRoutes);
 

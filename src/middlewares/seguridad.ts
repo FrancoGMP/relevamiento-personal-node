@@ -5,13 +5,10 @@ import type { Request, Response, NextFunction } from 'express';
 // Así una web ajena no puede llegar a la aplicación apuntando su dominio a 127.0.0.1.
 const NOMBRES_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-// Solo Materialize, no todo el CDN
-const MATERIALIZE = 'https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/';
-
 const POLITICA_DE_CONTENIDO = [
     "default-src 'self'",
-    `script-src 'self' ${MATERIALIZE}`,
-    `style-src 'self' 'unsafe-inline' ${MATERIALIZE}`, // Materialize aplica estilos en línea
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'", // MUI inserta sus estilos en la página
     "img-src 'self' data:",
     "object-src 'none'",
     "base-uri 'self'",
