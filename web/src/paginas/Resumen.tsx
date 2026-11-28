@@ -1,6 +1,7 @@
 // Pantalla "Resumen": gráficos de horas, tareas y asistencia de un periodo
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import MenuItem from '@mui/material/MenuItem';
@@ -13,6 +14,9 @@ import { duracion, fecha } from '../formato';
 import { PERIODOS, rangoDe, type Periodo, type Rango } from '../periodos';
 import { usarAlVolver } from '../usarAlVolver';
 import type { OpcionEmpleado, ResumenEmpleado } from '../../../src/types/dominio';
+
+const pendientes = (fila: ResumenEmpleado) =>
+    fila.tareas_vencidas + fila.tareas_en_plazo + fila.tareas_sin_turno;
 
 export function Resumen() {
     const [periodo, setPeriodo] = useState<Periodo>('semana');
@@ -62,6 +66,7 @@ export function Resumen() {
     const notaDeTareas = 'Se cuentan por la fecha del turno (sin turno, la de registro), no por el día en que se '
         + 'marcaron.' + (anteriores + posteriores > 0
         ? ` Fuera de este periodo: ${anteriores} con fecha anterior y ${posteriores} con fecha posterior.` : '');
+    const escalaDeTareas = Math.max(0, ...(filas ?? []).map(fila => Math.max(pendientes(fila), fila.tareas_hechas)));
     const porCorregir = filas?.reduce((total, fila) => total + fila.jornadas_por_corregir, 0) ?? 0;
 
     return (
@@ -121,19 +126,32 @@ export function Resumen() {
                             || b.minutos_asignados - a.minutos_asignados)}
                         vacio="No hay horas en este periodo."
                     />
-                    <TablaBarras
-                        titulo="Tareas"
-                        nota={notaDeTareas}
-                        series={[
-                            { nombre: 'Hechas', valor: fila => fila.tareas_hechas },
-                            { nombre: 'Vencidas', valor: fila => fila.tareas_vencidas },
-                            { nombre: 'En plazo', valor: fila => fila.tareas_en_plazo },
-                            { nombre: 'Pendientes sin turno', valor: fila => fila.tareas_sin_turno }
-                        ]}
-                        apiladas
-                        filas={filas}
-                        vacio="No hay tareas en este periodo."
-                    />
+                    <Box component="section" sx={{ mb: 4 }}>
+                        <Typography variant="h5" component="h2" gutterBottom>Tareas</Typography>
+                        <Typography variant="body2" sx={{ mb: 2 }}>{notaDeTareas}</Typography>
+                        <TablaBarras
+                            titulo={`Pendientes (${filas.reduce((total, fila) => total + pendientes(fila), 0)})`}
+                            recuadro="warning.main"
+                            series={[
+                                { nombre: 'Vencidas', valor: fila => fila.tareas_vencidas, trama: 1 },
+                                { nombre: 'En plazo', valor: fila => fila.tareas_en_plazo, trama: 2 },
+                                { nombre: 'Sin turno', valor: fila => fila.tareas_sin_turno, trama: 3 }
+                            ]}
+                            apiladas
+                            escala={escalaDeTareas}
+                            filas={filas}
+                            vacio="No hay tareas pendientes en este periodo."
+                        />
+                        <TablaBarras
+                            titulo={`Hechas (${filas.reduce((total, fila) => total + fila.tareas_hechas, 0)})`}
+                            recuadro="success.main"
+                            series={[{ nombre: 'Hechas', valor: fila => fila.tareas_hechas }]}
+                            apiladas
+                            escala={escalaDeTareas}
+                            filas={filas}
+                            vacio="No hay tareas hechas en este periodo."
+                        />
+                    </Box>
                     <TablaBarras
                         titulo="Asistencia en días con turno"
                         series={[

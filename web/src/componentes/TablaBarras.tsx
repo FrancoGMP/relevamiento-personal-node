@@ -1,5 +1,6 @@
 // Gráfico de barras con las cifras escritas: tabla en pantallas anchas, un bloque por empleado en las estrechas
 import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -14,6 +15,7 @@ import type { ResumenEmpleado } from '../../../src/types/dominio';
 export interface Serie {
     nombre: string;
     valor: (fila: ResumenEmpleado) => number;
+    trama?: number; // Por defecto, según su posición
 }
 
 interface Propiedades {
@@ -23,7 +25,8 @@ interface Propiedades {
     formato?: (valor: number) => string;
     filas: ResumenEmpleado[];
     vacio: string;
-    nota?: string; // Cómo se cuenta, debajo del título
+    recuadro?: string; // Color del borde: la tabla es una parte de otra sección
+    escala?: number; // Para que varias tablas midan las barras igual
 }
 
 // Cada serie se distingue por la trama además del color
@@ -56,38 +59,43 @@ export function Muestra({ serie }: { serie: number }) {
     );
 }
 
-export function TablaBarras({ titulo, series, apiladas, formato = String, filas, vacio, nota }: Propiedades) {
+export function TablaBarras({ titulo, series, apiladas, formato = String, filas, vacio, recuadro, escala }: Propiedades) {
     const largo = (fila: ResumenEmpleado) => {
         const valores = series.map(serie => serie.valor(fila));
         return apiladas ? valores.reduce((a, b) => a + b, 0) : Math.max(...valores);
     };
-    const maximo = Math.max(0, ...filas.map(largo));
+    const hayDatos = filas.some(fila => largo(fila) > 0);
+    const maximo = escala ?? Math.max(0, ...filas.map(largo));
+    const trama = (i: number) => series[i]!.trama ?? i;
     const estrecha = useMediaQuery((tema: Theme) => tema.breakpoints.down('md'), { noSsr: true });
 
     const barra = (fila: ResumenEmpleado) => (
         <Box aria-hidden sx={{ display: 'flex', flexDirection: apiladas ? 'row' : 'column', gap: '2px' }}>
             {series.map((serie, i) => serie.valor(fila) > 0 && (
-                <Tramo key={serie.nombre} serie={i} ancho={serie.valor(fila) / maximo * 100} />
+                <Tramo key={serie.nombre} serie={trama(i)} ancho={serie.valor(fila) / maximo * 100} />
             ))}
         </Box>
     );
 
     return (
-        <Box component="section" sx={{ mb: 4 }}>
-            <Typography variant="h5" component="h2" gutterBottom>{titulo}</Typography>
-            {nota && <Typography variant="body2" sx={{ mb: 1 }}>{nota}</Typography>}
-            {maximo === 0 ? <Typography>{vacio}</Typography> : estrecha ? (
+        <Box component={recuadro ? Paper : 'section'} {...(recuadro && { variant: 'outlined' })}
+            sx={recuadro ? { px: 2, py: 1, mb: 2, borderTopWidth: 4, borderTopColor: recuadro } : { mb: 4 }}>
+            <Typography variant={recuadro ? 'subtitle1' : 'h5'} component={recuadro ? 'h3' : 'h2'} gutterBottom
+                sx={{ fontWeight: recuadro ? 600 : undefined }}>
+                {titulo}
+            </Typography>
+            {!hayDatos ? <Typography>{vacio}</Typography> : estrecha ? (
                 <Box component="ul" aria-label={titulo} sx={{ listStyle: 'none', p: 0, m: 0 }}>
                     {filas.map(fila => (
                         <Box component="li" key={fila.id} sx={{ py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-                            <Typography component="h3" sx={{ fontWeight: 'bold', mb: 0.5, overflowWrap: 'anywhere' }}>
+                            <Typography component={recuadro ? 'h4' : 'h3'} sx={{ fontWeight: 'bold', mb: 0.5, overflowWrap: 'anywhere' }}>
                                 {nombreOrdenado(fila)}
                             </Typography>
                             {barra(fila)}
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, mt: 0.5 }}>
                                 {series.map((serie, i) => (
                                     <Typography key={serie.nombre} variant="body2">
-                                        <Muestra serie={i} />
+                                        <Muestra serie={trama(i)} />
                                         {serie.nombre}: {formato(serie.valor(fila))}
                                     </Typography>
                                 ))}
@@ -105,7 +113,7 @@ export function TablaBarras({ titulo, series, apiladas, formato = String, filas,
                                 <TableCell aria-hidden sx={{ width: '35%' }} />
                                 {series.map((serie, i) => (
                                     <TableCell key={serie.nombre} align="right" sx={{ px: 1 }}>
-                                        <Muestra serie={i} />
+                                        <Muestra serie={trama(i)} />
                                         {serie.nombre}
                                     </TableCell>
                                 ))}
