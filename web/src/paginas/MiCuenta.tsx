@@ -13,6 +13,7 @@ import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { api, ErrorDeApi } from '../api';
+import { usarAlVolver } from '../usarAlVolver';
 import { describirTurno, estadoDeTarea, momento } from '../formato';
 import type { Asistencia, FilaReporte } from '../../../src/types/dominio';
 
@@ -38,6 +39,7 @@ export function MiCuenta() {
     useEffect(() => {
         void cargar();
     }, [cargar]);
+    usarAlVolver(cargar);
 
     async function hacer(accion: () => Promise<{ mensaje: string }>) {
         setFallo('');
@@ -98,6 +100,7 @@ export function MiCuenta() {
 
             <section>
                 <Typography variant="h6" component="h2">Mis actividades</Typography>
+                <Button disabled={ocupado} onClick={() => void cargar()}>Actualizar</Button>
                 {tareas.length === 0 && <Alert severity="info">No tienes actividades asignadas.</Alert>}
                 <List>
                     {tareas.map(tarea => (

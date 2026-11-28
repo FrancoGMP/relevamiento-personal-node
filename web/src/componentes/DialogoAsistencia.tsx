@@ -13,6 +13,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { api, ErrorDeApi } from '../api';
+import { usarAlVolver } from '../usarAlVolver';
 import { momento } from '../formato';
 import type { Asistencia, Empleado } from '../../../src/types/dominio';
 
@@ -42,6 +43,7 @@ export function DialogoAsistencia({ empleado, alCerrar }: Propiedades) {
     useEffect(() => {
         void cargar();
     }, [cargar]);
+    usarAlVolver(cargar);
 
     async function guardar(evento: FormEvent) {
         evento.preventDefault();
@@ -132,6 +134,7 @@ export function DialogoAsistencia({ empleado, alCerrar }: Propiedades) {
                 </List>
             </DialogContent>
             <DialogActions>
+                <Button onClick={() => void cargar()} disabled={ocupado}>Actualizar</Button>
                 <Button onClick={alCerrar} disabled={ocupado}>Cerrar</Button>
             </DialogActions>
         </Dialog>

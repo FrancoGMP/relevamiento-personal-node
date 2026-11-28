@@ -13,6 +13,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { api, ErrorDeApi } from '../api';
+import { usarAlVolver } from '../usarAlVolver';
 import { describirTurno, estadoDeTarea, fecha } from '../formato';
 import type { Empleado, FilaReporte } from '../../../src/types/dominio';
 
@@ -51,6 +52,7 @@ export function DialogoReporte({ empleado, alCerrar }: Propiedades) {
     useEffect(() => {
         void cargar();
     }, [cargar]);
+    usarAlVolver(cargar);
 
     async function hacer(accion: () => Promise<unknown>) {
         setFallo('');
@@ -177,6 +179,7 @@ export function DialogoReporte({ empleado, alCerrar }: Propiedades) {
                 </List>
             </DialogContent>
             <DialogActions>
+                <Button onClick={() => void cargar()} disabled={ocupado}>Actualizar</Button>
                 <Button onClick={alCerrar} disabled={ocupado}>Cerrar</Button>
             </DialogActions>
         </Dialog>
