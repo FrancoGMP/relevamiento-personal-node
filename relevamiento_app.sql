@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS actividades (
     descripcion TEXT NOT NULL,
     fecha DATE NOT NULL,
     turno_id BIGINT,
+    completada_en DATETIME NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id),
     FOREIGN KEY (turno_id) REFERENCES turnos(id)
@@ -79,9 +80,9 @@ CREATE TABLE IF NOT EXISTS actividades (
 CREATE TABLE IF NOT EXISTS asistencias (
     id BIGINT NOT NULL AUTO_INCREMENT,
     empleado_id BIGINT NOT NULL,
-    fecha DATE NOT NULL,
-    hora_entrada TIME NOT NULL,
-    hora_salida TIME NOT NULL,
+    entrada DATETIME NOT NULL,
+    salida DATETIME NULL, -- Vacía mientras la jornada sigue abierta
+    CONSTRAINT salida_posterior CHECK (salida IS NULL OR salida >= entrada),
     PRIMARY KEY (id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 ) ENGINE=InnoDB;

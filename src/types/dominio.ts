@@ -35,6 +35,9 @@ export interface Empleado {
 
 // Las actividades antiguas no tienen turno
 export interface FilaReporte {
+    id: number;
+    completada_en: string | null; // 'AAAA-MM-DD HH:MM:SS'
+    puede_deshacer: boolean; // Solo el mismo día en que se marcó
     descripcion: string;
     fecha: string;
     fecha_turno: string | null;
@@ -62,4 +65,21 @@ export interface FichaEmpleado extends DatosEmpleado {
 export interface CodigoActivacion {
     codigo: string;
     vence: number; // Milisegundos desde 1970
+}
+
+export interface CambioActividad {
+    descripcion: string;
+    turno: TurnoNuevo;
+}
+
+export interface Asistencia {
+    id: number;
+    entrada: string; // 'AAAA-MM-DD HH:MM:SS'
+    salida: string | null;
+    abierta: boolean; // Sin salida y todavía a tiempo de registrarla
+}
+
+export interface CorreccionAsistencia {
+    entrada: string;
+    salida: string | null;
 }

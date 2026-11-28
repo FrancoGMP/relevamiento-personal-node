@@ -1,6 +1,7 @@
 // Llamadas al servidor. Las URL son relativas: Express sirve las páginas y la API.
 import type {
-    AsignacionNueva, CodigoActivacion, DatosEmpleado, Empleado, FichaEmpleado, FilaReporte, SesionActual
+    AsignacionNueva, Asistencia, CambioActividad, CodigoActivacion, CorreccionAsistencia, DatosEmpleado, Empleado,
+    FichaEmpleado, FilaReporte, SesionActual
 } from '../../src/types/dominio';
 
 // Aviso para volver a la pantalla de entrada cuando la sesión deja de valer
@@ -29,7 +30,7 @@ async function pedir<T>(url: string, opciones?: RequestInit): Promise<T> {
 }
 
 // Petición que modifica datos: lleva JSON y el token de la sesión
-const enviar = <T>(url: string, method: 'POST' | 'PUT', cuerpo: unknown) => pedir<T>(url, {
+const enviar = <T>(url: string, method: 'POST' | 'PUT' | 'DELETE', cuerpo: unknown) => pedir<T>(url, {
     method,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
     body: JSON.stringify(cuerpo)
@@ -57,6 +58,19 @@ export const api = {
     cambiarActivo: (id: number, activo: boolean) =>
         enviar<{ mensaje: string }>(`/empleados/${id}/activo`, 'PUT', { activo }),
     generarCodigo: (id: number) => enviar<CodigoActivacion>(`/empleados/${id}/codigo`, 'POST', {}),
+    editarActividad: (id: number, cambio: CambioActividad) =>
+        enviar<{ mensaje: string }>(`/actividades/${id}`, 'PUT', cambio),
+    borrarActividad: (id: number) => enviar<{ mensaje: string }>(`/actividades/${id}`, 'DELETE', {}),
+    reabrirActividad: (id: number) => enviar<{ mensaje: string }>(`/actividades/${id}/pendiente`, 'PUT', {}),
+    obtenerAsistencias: (empleadoId: number) => pedir<Asistencia[]>(`/empleados/${empleadoId}/asistencias`),
+    corregirAsistencia: (id: number, correccion: CorreccionAsistencia, anterior: CorreccionAsistencia) =>
+        enviar<{ mensaje: string }>(`/asistencias/${id}`, 'PUT', { ...correccion, anterior }),
+    misActividades: () => pedir<FilaReporte[]>('/mis/actividades'),
+    marcarTarea: (id: number, hecha: boolean) =>
+        enviar<{ mensaje: string }>(`/mis/actividades/${id}/hecha`, 'PUT', { hecha }),
+    misAsistencias: () => pedir<Asistencia[]>('/mis/asistencias'),
+    registrarAsistencia: (tipo: 'entrada' | 'salida') =>
+        enviar<{ mensaje: string }>(`/mis/asistencias/${tipo}`, 'POST', {}),
     obtenerEmpleados: () => pedir<Empleado[]>('/obtenerEmpleados'),
     obtenerReporte: (empleadoId: number) => pedir<FilaReporte[]>(`/obtenerReporte/${empleadoId}`),
     guardarAsignaciones: (asignaciones: AsignacionNueva[]) => pedir<{ mensaje: string }>('/guardarTareaYTurno', {

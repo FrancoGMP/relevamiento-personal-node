@@ -14,6 +14,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import { api, ErrorDeApi } from '../api';
+import { DialogoAsistencia } from '../componentes/DialogoAsistencia';
 import { DialogoCodigo } from '../componentes/DialogoCodigo';
 import { DialogoReporte } from '../componentes/DialogoReporte';
 import { EMPLEADO_VACIO, FormularioEmpleado } from '../componentes/FormularioEmpleado';
@@ -22,7 +23,7 @@ import type { CodigoActivacion, DatosEmpleado, FichaEmpleado } from '../../../sr
 // Qué ventana está abierta
 type Ventana =
     | { tipo: 'alta' }
-    | { tipo: 'editar' | 'reporte' | 'baja'; empleado: FichaEmpleado }
+    | { tipo: 'editar' | 'reporte' | 'asistencia' | 'baja'; empleado: FichaEmpleado }
     | { tipo: 'codigo'; nombre: string; activacion: CodigoActivacion };
 
 const nombreCompleto = ({ nombre, apellido }: { nombre: string; apellido: string }) => `${nombre} ${apellido}`;
@@ -117,6 +118,10 @@ export function Empleados() {
                                     aria-label={`Reporte de ${nombreCompleto(empleado)}`}>
                                     Reporte
                                 </Button>
+                                <Button onClick={() => setVentana({ tipo: 'asistencia', empleado })}
+                                    aria-label={`Asistencia de ${nombreCompleto(empleado)}`}>
+                                    Asistencia
+                                </Button>
                                 <Button onClick={() => setVentana({ tipo: 'editar', empleado })}
                                     aria-label={`Editar a ${nombreCompleto(empleado)}`}>
                                     Editar
@@ -156,6 +161,7 @@ export function Empleados() {
                 />
             )}
             {ventana?.tipo === 'reporte' && <DialogoReporte empleado={ventana.empleado} alCerrar={cerrar} />}
+            {ventana?.tipo === 'asistencia' && <DialogoAsistencia empleado={ventana.empleado} alCerrar={cerrar} />}
             {ventana?.tipo === 'codigo' && (
                 <DialogoCodigo nombre={ventana.nombre} activacion={ventana.activacion} alCerrar={cerrar} />
             )}

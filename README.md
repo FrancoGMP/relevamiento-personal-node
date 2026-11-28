@@ -10,7 +10,9 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 - El DNI se guarda sin puntos ni espacios y en mayúsculas.
 - Asignar una actividad y un turno a uno o varios empleados a la vez.
 - Ver el listado de empleados.
-- Consultar el reporte de actividades y turnos de un empleado.
+- Consultar el reporte de actividades y turnos de un empleado, corregirlas y borrarlas.
+- Cada empleado ve sus turnos y actividades y marca las hechas. Puede deshacerlo el mismo día.
+- Cada empleado registra su entrada y salida, con la hora del servidor de base de datos. El administrador corrige los registros. Una entrada sin salida durante 16 horas queda pendiente de corrección. No se registra la ubicación.
 
 ## Tecnologías
 
@@ -74,9 +76,10 @@ Haz antes una copia de seguridad. Después importa en tu base, en orden, los arc
 mysql -u root -p relevamiento_app < migraciones/001_usuarios.sql
 mysql -u root -p relevamiento_app < migraciones/002_sesiones.sql
 mysql -u root -p relevamiento_app < migraciones/003_alta_empleados.sql
+mysql -u root -p relevamiento_app < migraciones/004_tareas_y_asistencia.sql
 ```
 
-No borran datos. La `003` añade la columna `activo` a `empleados` y usa una sintaxis de MariaDB: en MySQL, quita `IF NOT EXISTS` de su `ALTER TABLE`. Si usas el usuario de base limitado, ejecuta además los `GRANT` nuevos de la sección anterior.
+La `003` y la `004` usan sintaxis de MariaDB: en MySQL, quita `IF NOT EXISTS` e `IF EXISTS` de sus `ALTER TABLE`. La `004` sustituye columnas de `asistencias`, que hasta ahora no se usaba: si tuviera filas, la migración se detiene sin cambiarla. Si usas el usuario de base limitado, ejecuta además los `GRANT` nuevos de la sección anterior.
 
 ## Configuración
 
@@ -100,6 +103,9 @@ CREATE USER 'relevamiento'@'localhost' IDENTIFIED BY 'pon-aqui-tu-contraseña';
 GRANT SELECT, INSERT ON relevamiento_app.* TO 'relevamiento'@'localhost';
 GRANT UPDATE ON relevamiento_app.empleados TO 'relevamiento'@'localhost';
 GRANT UPDATE ON relevamiento_app.usuarios TO 'relevamiento'@'localhost';
+GRANT UPDATE, DELETE ON relevamiento_app.actividades TO 'relevamiento'@'localhost';
+GRANT UPDATE, DELETE ON relevamiento_app.turnos TO 'relevamiento'@'localhost';
+GRANT UPDATE ON relevamiento_app.asistencias TO 'relevamiento'@'localhost';
 GRANT UPDATE, DELETE ON relevamiento_app.sesiones TO 'relevamiento'@'localhost';
 GRANT UPDATE, DELETE ON relevamiento_app.activaciones TO 'relevamiento'@'localhost';
 ```
@@ -113,7 +119,7 @@ Las pruebas crean y borran bases, así que necesitan un usuario con más permiso
 - Las peticiones que modifican datos necesitan el token de la sesión en la cabecera `X-CSRF-Token`.
 - Tras 5 intentos fallidos con un usuario (o 20 desde un equipo) hay que esperar 15 minutos.
 - Del código de activación solo se guarda su huella. Cambiar la contraseña o dar de baja cierra las sesiones abiertas. Tras 10 activaciones fallidas desde un equipo hay que esperar 15 minutos.
-- Los permisos se comprueban en el servidor. El administrador gestiona todo; un empleado solo puede consultar su propio reporte.
+- Los permisos se comprueban en el servidor. El administrador gestiona todo; un empleado solo ve y marca lo suyo, identificado por su sesión.
 - Solo se atienden peticiones dirigidas a `localhost`, `127.0.0.1` o `[::1]`; las demás reciben `403`.
 - Las respuestas incluyen cabeceras de seguridad. La política de contenido solo admite scripts propios, nunca en línea ni de otros sitios.
 
@@ -162,6 +168,15 @@ relevamiento_app.sql Esquema de la base
 | `PUT /empleados/:empleado_id` | Administrador | Edita la ficha, con los mismos campos |
 | `PUT /empleados/:empleado_id/activo` | Administrador | `{ "activo": false }` da de baja; `true` reactiva |
 | `POST /empleados/:empleado_id/codigo` | Administrador | Código nuevo, que anula el anterior. Responde `201` con `{ codigo, vence }` |
+| `PUT /actividades/:actividad_id` | Administrador | Corrige `{ descripcion, turno: { fecha, horario_inicio, horario_fin } }` |
+| `PUT /actividades/:actividad_id/pendiente` | Administrador | Quita la marca de hecha |
+| `DELETE /actividades/:actividad_id` | Administrador | Borra la actividad y su turno. No se puede deshacer |
+| `GET /empleados/:empleado_id/asistencias` | Administrador | Últimos 30 registros |
+| `PUT /asistencias/:asistencia_id` | Administrador | Corrige `{ "entrada": "AAAA-MM-DD HH:MM", "salida": "..." o null }`, sin horas futuras ni solapes. Con `anterior` (los valores que se veían), responde `409` si el registro cambió |
+| `GET /mis/actividades` | Empleado | Sus actividades, con `completada_en` y `puede_deshacer` |
+| `PUT /mis/actividades/:actividad_id/hecha` | Empleado | `{ "hecha": true }` o `false` |
+| `GET /mis/asistencias` | Empleado | Sus últimos 30 registros |
+| `POST /mis/asistencias/entrada` y `/salida` | Empleado | Registran la hora actual |
 | `GET /obtenerEmpleados` | Administrador | Empleados activos, para asignar |
 | `GET /obtenerReporte/:empleado_id` | Administrador, o el propio empleado | Actividades de un empleado con su turno |
 | `POST /guardarTareaYTurno` | Administrador | Guarda un array de asignaciones. Se guardan todas o ninguna |
@@ -189,10 +204,12 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 
 - Falta HTTPS. Por eso solo funciona en el propio equipo.
 - Los valores predeterminados usan `root` sin contraseña; conviene crear un usuario con permisos limitados (ver más arriba).
-- No se pueden editar ni borrar actividades o turnos.
+- No hay historial de correcciones: no queda constancia de qué se cambió ni de quién lo hizo, solo una línea en la consola.
+- Los registros de asistencia no se pueden borrar y solo se muestran los 30 últimos.
+- Editar una actividad conserva su marca de hecha; se quita con "Volver a pendiente".
+- Las horas dependen de la zona horaria del servidor de base de datos.
 - El administrador no puede cambiar ni recuperar su contraseña desde la aplicación. El empleado la restablece con un código nuevo.
-- El empleado todavía no ve sus turnos ni actividades.
 - El límite de intentos se guarda en memoria: se reinicia al reiniciar la aplicación.
 - Pendiente antes de abrirla a internet, además de HTTPS: limitar las comprobaciones de contraseña simultáneas y los intentos en total y por cuenta; configurar `trust proxy`; cookie siempre `Secure`; exigir `SESSION_SECRET`; lista configurable de nombres y orígenes admitidos; y registrar quién falla al entrar.
 - No impide turnos duplicados o superpuestos.
-- Las tablas `asistencias` y `reportes` existen, pero todavía no se usan.
+- La tabla `reportes` existe, pero todavía no se usa.

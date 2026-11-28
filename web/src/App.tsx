@@ -11,6 +11,7 @@ import { api, ErrorDeApi, SESION_TERMINADA } from './api';
 import { Asignar } from './paginas/Asignar';
 import { Empleados } from './paginas/Empleados';
 import { InicioSesion } from './paginas/InicioSesion';
+import { MiCuenta } from './paginas/MiCuenta';
 import type { SesionActual } from '../../src/types/dominio';
 
 const PANTALLAS = [
@@ -98,7 +99,7 @@ export function App() {
                 <Typography component="h1" sx={{ ...SOLO_LECTORES, width: '1px', height: '1px' }}>{titulo}</Typography>
                 {fallo && <Alert severity="error" sx={{ mb: 2 }}>{fallo}</Alert>}
                 {!esAdministrador
-                    ? <Alert severity="info">La vista de tus turnos y actividades todavía no está disponible.</Alert>
+                    ? <MiCuenta />
                     : actual === '#/empleados' ? <Empleados /> : <Asignar />}
             </Container>
         </>

@@ -10,3 +10,18 @@ export async function insertar(conn: PoolConnection, empleadoId: Id, turno: Turn
     );
     return resultado.insertId;
 }
+
+export async function actualizar(conn: PoolConnection, id: number, turno: TurnoNuevo): Promise<void> {
+    await conn.query(
+        'UPDATE turnos SET fecha = ?, horario_inicio = ?, horario_fin = ? WHERE id = ?',
+        [turno.fecha, turno.horario_inicio, turno.horario_fin, id]
+    );
+}
+
+// Un turno puede estar compartido por datos antiguos: solo se borra si nadie más lo usa
+export async function borrarSiNoSeUsa(conn: PoolConnection, id: number): Promise<void> {
+    await conn.query(
+        'DELETE FROM turnos WHERE id = ? AND NOT EXISTS (SELECT 1 FROM actividades WHERE turno_id = ?)',
+        [id, id]
+    );
+}

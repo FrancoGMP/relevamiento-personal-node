@@ -5,9 +5,11 @@ import * as reportes from '../controllers/reportes.controller';
 import * as asignaciones from '../controllers/asignaciones.controller';
 import * as sesion from '../controllers/sesion.controller';
 import * as activacion from '../controllers/activacion.controller';
+import * as mis from '../controllers/mis.controller';
+import * as registros from '../controllers/registros.controller';
 import {
     requiereSesion, soloAdministrador, administradorOElMismoEmpleado, requiereTokenCsrf, limiteDeIntentos,
-    limiteDeActivacion
+    limiteDeActivacion, soloEmpleado
 } from '../middlewares/autenticacion';
 
 const router = Router();
@@ -28,5 +30,21 @@ router.post('/empleados', gestion, empleados.crear);
 router.put('/empleados/:empleado_id', gestion, empleados.editar);
 router.put('/empleados/:empleado_id/activo', gestion, empleados.cambiarActivo);
 router.post('/empleados/:empleado_id/codigo', gestion, empleados.generarCodigo);
+
+// Correcciones del administrador
+router.put('/actividades/:actividad_id', gestion, registros.editarActividad);
+router.delete('/actividades/:actividad_id', gestion, registros.borrarActividad);
+router.put('/actividades/:actividad_id/pendiente', gestion, registros.reabrirActividad);
+router.get('/empleados/:empleado_id/asistencias', requiereSesion, soloAdministrador, registros.asistenciasDeEmpleado);
+router.put('/asistencias/:asistencia_id', gestion, registros.corregirAsistencia);
+
+// Lo propio del empleado
+const propio = [requiereSesion, soloEmpleado];
+const cambioPropio = [requiereSesion, soloEmpleado, requiereTokenCsrf];
+router.get('/mis/actividades', propio, mis.actividades);
+router.put('/mis/actividades/:actividad_id/hecha', cambioPropio, mis.marcarActividad);
+router.get('/mis/asistencias', propio, mis.asistencias);
+router.post('/mis/asistencias/entrada', cambioPropio, mis.entrada);
+router.post('/mis/asistencias/salida', cambioPropio, mis.salida);
 
 export = router;

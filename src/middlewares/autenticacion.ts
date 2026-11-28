@@ -54,6 +54,15 @@ export function soloAdministrador(req: Request, res: Response, next: NextFunctio
     next();
 }
 
+// Rutas de lo propio: hace falta una cuenta ligada a un empleado
+export function soloEmpleado(req: Request, res: Response, next: NextFunction): void {
+    if (res.locals.cuenta?.rol !== 'empleado' || res.locals.cuenta.empleado_id == null) {
+        res.status(403).json(SIN_PERMISO);
+        return;
+    }
+    next();
+}
+
 // El administrador ve a cualquiera; un empleado, solo lo suyo
 export function administradorOElMismoEmpleado(req: Request, res: Response, next: NextFunction): void {
     const cuenta = res.locals.cuenta;

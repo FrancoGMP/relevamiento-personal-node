@@ -1,5 +1,5 @@
-// Ventana con las actividades y turnos de un empleado
-import { useEffect, useState } from 'react';
+// Ventana del administrador con las actividades de un empleado: ver, corregir y borrar
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -10,7 +10,10 @@ import DialogTitle from '@mui/material/DialogTitle';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
-import { api } from '../api';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import { api, ErrorDeApi } from '../api';
+import { describirTurno, estadoDeTarea, fecha } from '../formato';
 import type { Empleado, FilaReporte } from '../../../src/types/dominio';
 
 interface Propiedades {
@@ -18,51 +21,163 @@ interface Propiedades {
     alCerrar: () => void;
 }
 
-function describirTurno(fila: FilaReporte): string {
-    if (!fila.fecha_turno) return 'Sin turno asignado';
-    return `Turno: ${fila.fecha_turno}, Inicio: ${fila.horario_inicio}, Fin: ${fila.horario_fin}`;
+interface Edicion {
+    id: number;
+    descripcion: string;
+    fecha: string;
+    inicio: string;
+    fin: string;
 }
+
+const explicar = (error: unknown) =>
+    (error instanceof ErrorDeApi && error.mensaje) || 'No se pudo completar la acción.';
 
 export function DialogoReporte({ empleado, alCerrar }: Propiedades) {
     const [filas, setFilas] = useState<FilaReporte[] | null>(null); // null = cargando
-    const [fallo, setFallo] = useState(false);
+    const [fallo, setFallo] = useState('');
+    const [edicion, setEdicion] = useState<Edicion | null>(null);
+    const [porBorrar, setPorBorrar] = useState<number | null>(null);
+    const [ocupado, setOcupado] = useState(false);
 
-    useEffect(() => {
-        let vigente = true;
-        api.obtenerReporte(empleado.id)
-            .then(datos => {
-                if (vigente) setFilas(datos);
-            })
-            .catch(error => {
-                console.error('Error al obtener el reporte:', error);
-                if (vigente) setFallo(true);
-            });
-        return () => {
-            vigente = false;
-        };
+    const cargar = useCallback(async () => {
+        try {
+            setFilas(await api.obtenerReporte(empleado.id));
+        } catch (error) {
+            console.error('Error al obtener el reporte:', error);
+            setFallo('Error al obtener el reporte del empleado.');
+        }
     }, [empleado.id]);
 
+    useEffect(() => {
+        void cargar();
+    }, [cargar]);
+
+    async function hacer(accion: () => Promise<unknown>) {
+        setFallo('');
+        setOcupado(true);
+        try {
+            await accion();
+            setEdicion(null);
+            setPorBorrar(null);
+            await cargar();
+        } catch (error) {
+            console.error(error);
+            setFallo(explicar(error));
+        }
+        setOcupado(false);
+    }
+
+    function guardar(evento: FormEvent) {
+        evento.preventDefault();
+        if (!edicion) return;
+        const { id, descripcion, fecha: dia, inicio, fin } = edicion;
+        void hacer(() => api.editarActividad(id, {
+            descripcion,
+            turno: { fecha: dia, horario_inicio: inicio, horario_fin: fin }
+        }));
+    }
+
+    const campo = (nombre: 'descripcion' | 'fecha' | 'inicio' | 'fin') => ({
+        required: true,
+        value: edicion![nombre],
+        onChange: (evento: { target: { value: string } }) => {
+            const { value } = evento.target;
+            setEdicion(anterior => anterior && { ...anterior, [nombre]: value });
+        }
+    });
+
+    const empezarEdicion = (fila: FilaReporte) => {
+        setPorBorrar(null);
+        setFallo('');
+        setEdicion({
+            id: fila.id,
+            descripcion: fila.descripcion,
+            fecha: fila.fecha_turno ?? '',
+            inicio: fila.horario_inicio?.slice(0, 5) ?? '',
+            fin: fila.horario_fin?.slice(0, 5) ?? ''
+        });
+    };
+
     return (
-        <Dialog open onClose={alCerrar} fullWidth maxWidth="sm">
+        <Dialog
+            open
+            // Pulsar fuera no cierra mientras se edita
+            onClose={(_, motivo) => {
+                if (!(motivo === 'backdropClick' && edicion) && !ocupado) alCerrar();
+            }}
+            fullWidth
+            maxWidth="sm"
+        >
             <DialogTitle>Actividades de {empleado.nombre} {empleado.apellido}</DialogTitle>
+            {/* Fuera del contenido desplazable, para que siempre se vea */}
+            {fallo && <Alert severity="error" sx={{ mx: 3, mb: 1, flexShrink: 0 }}>{fallo}</Alert>}
             <DialogContent>
-                {fallo && <Alert severity="error">Error al obtener el reporte del empleado.</Alert>}
                 {!fallo && !filas && <CircularProgress aria-label="Cargando reporte" />}
                 {filas?.length === 0 && <Alert severity="info">No hay actividades registradas para este empleado.</Alert>}
                 <List>
-                    {filas?.map((fila, indice) => (
-                        <ListItem key={indice} disableGutters divider>
-                            <ListItemText
-                                slotProps={{ primary: { sx: { whiteSpace: 'pre-line', overflowWrap: 'anywhere' } } }}
-                                primary={fila.descripcion}
-                                secondary={`Registrada: ${fila.fecha}. ${describirTurno(fila)}`}
-                            />
+                    {filas?.map(fila => (
+                        <ListItem key={fila.id} disableGutters divider sx={{ flexWrap: 'wrap', gap: 1 }}>
+                            {edicion?.id === fila.id ? (
+                                <Stack component="form" onSubmit={guardar} spacing={2} sx={{ width: '100%', pt: 1 }}>
+                                    <TextField label="Descripción" autoFocus multiline minRows={2} {...campo('descripcion')} />
+                                    <TextField label="Fecha del turno" type="date" {...campo('fecha')}
+                                        slotProps={{ inputLabel: { shrink: true } }} />
+                                    <TextField label="Hora de inicio" type="time" {...campo('inicio')}
+                                        slotProps={{ inputLabel: { shrink: true } }} />
+                                    <TextField label="Hora de fin" type="time" {...campo('fin')}
+                                        slotProps={{ inputLabel: { shrink: true } }} />
+                                    <Stack direction="row" spacing={1}>
+                                        <Button type="submit" variant="contained" disabled={ocupado}>Guardar</Button>
+                                        <Button onClick={() => setEdicion(null)} disabled={ocupado}>Cancelar</Button>
+                                    </Stack>
+                                </Stack>
+                            ) : (
+                                <>
+                                    <ListItemText
+                                        sx={{ flex: '1 1 100%' }}
+                                        slotProps={{ primary: { sx: { whiteSpace: 'pre-line', overflowWrap: 'anywhere' } } }}
+                                        primary={fila.descripcion}
+                                        secondary={`Registrada: ${fecha(fila.fecha)}. ${describirTurno(fila)}. ${estadoDeTarea(fila)}`}
+                                    />
+                                    {porBorrar === fila.id ? (
+                                        <>
+                                            <span>¿Borrar definitivamente?</span>
+                                            <Button color="error" variant="contained" disabled={ocupado}
+                                                onClick={() => hacer(() => api.borrarActividad(fila.id))}>
+                                                Sí, borrar
+                                            </Button>
+                                            <Button autoFocus disabled={ocupado} aria-label="No borrar la actividad"
+                                                onClick={() => setPorBorrar(null)}>
+                                                No
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Button onClick={() => empezarEdicion(fila)}
+                                                aria-label={`Editar actividad: ${fila.descripcion.slice(0, 60)}`}>
+                                                Editar
+                                            </Button>
+                                            {fila.completada_en && (
+                                                <Button disabled={ocupado}
+                                                    onClick={() => hacer(() => api.reabrirActividad(fila.id))}
+                                                    aria-label={`Volver a pendiente: ${fila.descripcion.slice(0, 60)}`}>
+                                                    Volver a pendiente
+                                                </Button>
+                                            )}
+                                            <Button color="error" onClick={() => setPorBorrar(fila.id)}
+                                                aria-label={`Borrar actividad: ${fila.descripcion.slice(0, 60)}`}>
+                                                Borrar
+                                            </Button>
+                                        </>
+                                    )}
+                                </>
+                            )}
                         </ListItem>
                     ))}
                 </List>
             </DialogContent>
             <DialogActions>
-                <Button onClick={alCerrar}>Cerrar</Button>
+                <Button onClick={alCerrar} disabled={ocupado}>Cerrar</Button>
             </DialogActions>
         </Dialog>
     );

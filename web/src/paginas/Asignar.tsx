@@ -7,6 +7,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import Grid from '@mui/material/Grid';
+import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -14,7 +15,7 @@ import { api, ErrorDeApi } from '../api';
 import { usarEmpleados } from '../usarEmpleados';
 
 interface Aviso {
-    tipo: 'success' | 'warning' | 'error';
+    tipo: 'warning' | 'error';
     texto: string;
 }
 
@@ -27,6 +28,7 @@ export function Asignar() {
     const [enviando, setEnviando] = useState(false);
     const [aviso, setAviso] = useState<Aviso | null>(null);
     const [intentado, setIntentado] = useState(false); // Marca lo que falta tras intentar guardar
+    const [guardado, setGuardado] = useState({ visible: false, texto: '' });
 
     // Propiedades comunes de los campos obligatorios
     const obligatorio = (campo: keyof typeof FORMULARIO_VACIO) => {
@@ -77,7 +79,7 @@ export function Asignar() {
         setAviso(null);
         try {
             const { mensaje } = await api.guardarAsignaciones(asignaciones);
-            setAviso({ tipo: 'success', texto: mensaje });
+            setGuardado({ visible: true, texto: mensaje });
             setFormulario(FORMULARIO_VACIO);
             setSeleccionados(new Set());
             setIntentado(false);
@@ -95,6 +97,19 @@ export function Asignar() {
 
     return (
         <form onSubmit={guardar} noValidate>
+            <Snackbar
+                open={guardado.visible}
+                autoHideDuration={6000}
+                onClose={(_, motivo) => {
+                    if (motivo !== 'clickaway') setGuardado(anterior => ({ ...anterior, visible: false }));
+                }}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+            >
+                <Alert severity="success" variant="filled" closeText="Cerrar"
+                    onClose={() => setGuardado(anterior => ({ ...anterior, visible: false }))}>
+                    {guardado.texto}
+                </Alert>
+            </Snackbar>
             <Grid container spacing={4}>
                 <Grid size={{ xs: 12, md: 6 }}>
                     <Typography id="titulo-empleados" variant="h5" component="h2" gutterBottom>Lista de empleados</Typography>
