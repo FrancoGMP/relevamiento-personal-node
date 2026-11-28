@@ -17,6 +17,52 @@ import { usarAlVolver } from '../usarAlVolver';
 import { describirTurno, estadoDeTarea, momento } from '../formato';
 import type { Asistencia, FilaReporte } from '../../../src/types/dominio';
 
+// Fecha y hora del turno como texto ordenable. Las actividades sin turno van al final
+const claveDeTurno = (tarea: FilaReporte) =>
+    tarea.fecha_turno ? `${tarea.fecha_turno} ${tarea.horario_inicio}` : '9999';
+
+function Apartado({ titulo, vacio, tareas, ocupado, marcar }: {
+    titulo: string;
+    vacio: string;
+    tareas: FilaReporte[];
+    ocupado: boolean;
+    marcar: (id: number, hecha: boolean) => void;
+}) {
+    return (
+        <>
+            <Typography variant="subtitle1" component="h3" sx={{ mt: 2, fontWeight: 600 }}>
+                {titulo} ({tareas.length})
+            </Typography>
+            {tareas.length === 0 && <Typography color="text.secondary">{vacio}</Typography>}
+            <List>
+                {tareas.map(tarea => (
+                    <ListItem key={tarea.id} disableGutters divider sx={{ flexWrap: 'wrap', gap: 1 }}>
+                        <ListItemText
+                            sx={{ flex: '1 1 16rem' }}
+                            slotProps={{ primary: { sx: { whiteSpace: 'pre-line', overflowWrap: 'anywhere' } } }}
+                            primary={tarea.descripcion}
+                            secondary={`${describirTurno(tarea)}. ${estadoDeTarea(tarea)}`}
+                        />
+                        {!tarea.completada_en && (
+                            <Button variant="outlined" disabled={ocupado}
+                                aria-label={`Marcar como hecha: ${tarea.descripcion.slice(0, 60)}`}
+                                onClick={() => marcar(tarea.id, true)}>
+                                Marcar como hecha
+                            </Button>
+                        )}
+                        {tarea.puede_deshacer && (
+                            <Button disabled={ocupado} aria-label={`Deshacer: ${tarea.descripcion.slice(0, 60)}`}
+                                onClick={() => marcar(tarea.id, false)}>
+                                Deshacer
+                            </Button>
+                        )}
+                    </ListItem>
+                ))}
+            </List>
+        </>
+    );
+}
+
 export function MiCuenta() {
     const [actividades, setActividades] = useState<FilaReporte[] | null>(null); // null = cargando
     const [asistencias, setAsistencias] = useState<Asistencia[]>([]);
@@ -65,8 +111,12 @@ export function MiCuenta() {
     }
 
     const abierta = asistencias.find(asistencia => asistencia.abierta);
-    // Primero lo pendiente
-    const tareas = [...actividades].sort((a, b) => Number(Boolean(a.completada_en)) - Number(Boolean(b.completada_en)));
+    // Pendientes: el turno más próximo primero. Hechas: la marcada más recientemente primero
+    const pendientes = actividades.filter(tarea => !tarea.completada_en)
+        .sort((a, b) => claveDeTurno(a).localeCompare(claveDeTurno(b)));
+    const hechas = actividades.filter(tarea => tarea.completada_en)
+        .sort((a, b) => b.completada_en!.localeCompare(a.completada_en!));
+    const marcar = (id: number, hecha: boolean) => void hacer(() => api.marcarTarea(id, hecha));
 
     return (
         <Stack spacing={3}>
@@ -101,31 +151,16 @@ export function MiCuenta() {
             <section>
                 <Typography variant="h6" component="h2">Mis actividades</Typography>
                 <Button disabled={ocupado} onClick={() => void cargar()}>Actualizar</Button>
-                {tareas.length === 0 && <Alert severity="info">No tienes actividades asignadas.</Alert>}
-                <List>
-                    {tareas.map(tarea => (
-                        <ListItem key={tarea.id} disableGutters divider sx={{ flexWrap: 'wrap', gap: 1 }}>
-                            <ListItemText
-                                sx={{ flex: '1 1 16rem' }}
-                                slotProps={{ primary: { sx: { whiteSpace: 'pre-line', overflowWrap: 'anywhere' } } }}
-                                primary={tarea.descripcion}
-                                secondary={`${describirTurno(tarea)}. ${estadoDeTarea(tarea)}`}
-                            />
-                            {!tarea.completada_en && (
-                                <Button variant="outlined" disabled={ocupado}
-                                    aria-label={`Marcar como hecha: ${tarea.descripcion.slice(0, 60)}`}
-                                    onClick={() => hacer(() => api.marcarTarea(tarea.id, true))}>
-                                    Marcar como hecha
-                                </Button>
-                            )}
-                            {tarea.puede_deshacer && (
-                                <Button disabled={ocupado} aria-label={`Deshacer: ${tarea.descripcion.slice(0, 60)}`} onClick={() => hacer(() => api.marcarTarea(tarea.id, false))}>
-                                    Deshacer
-                                </Button>
-                            )}
-                        </ListItem>
-                    ))}
-                </List>
+                {actividades.length === 0 ? (
+                    <Alert severity="info">No tienes actividades asignadas.</Alert>
+                ) : (
+                    <>
+                        <Apartado titulo="Pendientes" vacio="No te queda nada pendiente."
+                            tareas={pendientes} ocupado={ocupado} marcar={marcar} />
+                        <Apartado titulo="Hechas" vacio="Todavía no marcaste ninguna."
+                            tareas={hechas} ocupado={ocupado} marcar={marcar} />
+                    </>
+                )}
             </section>
 
             {asistencias.length > 0 && (
