@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import * as asignacionesService from '../services/asignaciones.service';
 import { validarAsignacion } from '../validators/asignaciones.validator';
 import type { AsignacionNueva } from '../types/dominio';
-import { codigoDeError, resumenDeError } from '../utils/errores';
+import { responderError } from './errores';
 
 export async function guardar(req: Request, res: Response): Promise<void> {
     const tareas: unknown = req.body;
@@ -29,11 +29,6 @@ export async function guardar(req: Request, res: Response): Promise<void> {
         await asignacionesService.guardar(tareas as AsignacionNueva[]);
         res.status(200).json({ mensaje: 'Actividades y turnos guardados correctamente' });
     } catch (err) {
-        console.error('Error al guardar actividades y turnos:', resumenDeError(err));
-        if (codigoDeError(err) === 'ER_NO_REFERENCED_ROW_2') { // La clave foránea del empleado
-            res.status(400).json({ mensaje: 'Alguno de los empleados no existe' });
-            return;
-        }
-        res.status(500).json({ mensaje: 'Error al guardar las actividades y los turnos' });
+        responderError(res, err, 'Error al guardar las actividades y los turnos');
     }
 }

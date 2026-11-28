@@ -5,12 +5,14 @@ import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import * as usuariosRepository from '../repositories/usuarios.repository';
 import { DURACION_MAXIMA } from '../config/sesiones';
 import { resumenDeError } from '../utils/errores';
+import { marcaDeCredencial } from '../utils/contrasenas';
 
 declare module 'express-session' {
     interface SessionData {
         usuarioId: number;
         csrf: string;
         creada: number;
+        credencial: string;
     }
 }
 
@@ -31,7 +33,7 @@ export async function requiereSesion(req: Request, res: Response, next: NextFunc
         const cuenta = Date.now() - creada < DURACION_MAXIMA
             ? await usuariosRepository.buscarPorId(usuarioId)
             : undefined;
-        if (!cuenta?.activo) {
+        if (!cuenta?.activo || marcaDeCredencial(cuenta.password_hash) !== req.session.credencial) {
             req.session.destroy(() => res.status(401).json(SIN_SESION));
             return;
         }
@@ -103,3 +105,5 @@ export const limiteDeIntentos = [
         keyGenerator: req => `${ipKeyGenerator(req.ip || '')}|${String(req.body?.usuario).toLowerCase().slice(0, 100)}`
     })
 ];
+
+export const limiteDeActivacion = rateLimit({ ...limite, limit: 10 });

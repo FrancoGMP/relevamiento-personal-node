@@ -30,7 +30,7 @@ export default defineConfig({
         // Las llamadas a la API van a la aplicación en marcha, que debe estar en el puerto 3001.
         // changeOrigin: false conserva la cabecera Host para que Express la compruebe.
         proxy: Object.fromEntries(
-            ['/sesion', '/obtenerEmpleados', '/obtenerReporte', '/guardarTareaYTurno']
+            ['/sesion', '/activacion', '/empleados', '/obtenerEmpleados', '/obtenerReporte', '/guardarTareaYTurno']
                 .map(ruta => [ruta, { target: 'http://localhost:3001', changeOrigin: false }])
         )
     }

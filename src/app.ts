@@ -20,6 +20,11 @@ app.use(soloEsteEquipo); // Antes que las páginas y la API
 
 app.use(express.static(path.join(__dirname, 'public'))); // Frontend compilado por Vite
 app.use(express.json()); // Para analizar JSON
+// Después de los estáticos: las respuestas con datos no se guardan en la caché del navegador
+app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+});
 app.use(mismoOrigen);
 app.use(sesiones); // Después de los estáticos: las páginas no consultan la base
 app.use(apiRoutes);

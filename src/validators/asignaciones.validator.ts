@@ -10,14 +10,14 @@ export function esId(valor: unknown): valor is Id {
 }
 
 // 'AAAA-MM-DD' de un día que exista en el calendario
-function esFecha(valor: unknown): boolean {
+export function esFecha(valor: unknown): boolean {
     if (typeof valor !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(valor)) return false;
     const fecha = new Date(`${valor}T00:00:00Z`);
     return !Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(valor);
 }
 
 // 'HH:MM' o 'HH:MM:SS'
-function esHora(valor: unknown): boolean {
+export function esHora(valor: unknown): boolean {
     return typeof valor === 'string' && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(valor);
 }
 

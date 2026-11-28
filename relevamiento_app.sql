@@ -12,8 +12,19 @@ CREATE TABLE IF NOT EXISTS empleados (
     estado ENUM('no', 'trabajando') NOT NULL,
     horario_entrada TIME NOT NULL,
     horario_salida TIME NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE, -- La baja no borra el historial
     PRIMARY KEY (id),
     UNIQUE (dni)
+) ENGINE=InnoDB;
+
+-- Tabla activaciones (códigos de un solo uso)
+CREATE TABLE IF NOT EXISTS activaciones (
+    empleado_id BIGINT NOT NULL,
+    codigo_hash CHAR(64) NOT NULL,
+    expira BIGINT NOT NULL, -- Milisegundos desde 1970
+    PRIMARY KEY (empleado_id),
+    UNIQUE (codigo_hash),
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 ) ENGINE=InnoDB;
 
 -- Tabla usuarios (cuentas de acceso)

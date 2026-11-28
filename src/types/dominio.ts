@@ -41,3 +41,25 @@ export interface FilaReporte {
     horario_inicio: string | null;
     horario_fin: string | null;
 }
+
+// Ficha completa: solo la ve el administrador
+export interface DatosEmpleado {
+    nombre: string;
+    apellido: string;
+    dni: string;
+    puesto: string;
+    fecha_ingreso: string;
+    horario_entrada: string;
+    horario_salida: string;
+}
+
+export interface FichaEmpleado extends DatosEmpleado {
+    id: number;
+    activo: boolean;
+    usuario: string | null; // Vacío mientras no active su cuenta
+}
+
+export interface CodigoActivacion {
+    codigo: string;
+    vence: number; // Milisegundos desde 1970
+}

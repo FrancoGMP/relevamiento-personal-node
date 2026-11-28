@@ -7,6 +7,7 @@ import { NOMBRE_COOKIE } from '../config/sesiones';
 import type { FilaUsuario } from '../repositories/usuarios.repository';
 import type { SesionActual } from '../types/dominio';
 import { resumenDeError } from '../utils/errores';
+import { marcaDeCredencial } from '../utils/contrasenas';
 
 // Nunca se devuelve el hash ni otros datos de la cuenta
 const describir = ({ usuario, rol, empleado_id }: FilaUsuario, csrf: string): SesionActual =>
@@ -32,7 +33,9 @@ export async function iniciar(req: Request, res: Response): Promise<void> {
             req.session.regenerate(err => (err ? reject(err) : resolve()));
         });
         const csrf = randomBytes(32).toString('base64url');
-        Object.assign(req.session, { usuarioId: cuenta.id, csrf, creada: Date.now() });
+        Object.assign(req.session, {
+            usuarioId: cuenta.id, csrf, creada: Date.now(), credencial: marcaDeCredencial(cuenta.password_hash)
+        });
         res.json(describir(cuenta, csrf));
     } catch (err) {
         console.error('Error al iniciar sesión:', resumenDeError(err));

@@ -1,3 +1,12 @@
+// Errores propios y lectura segura de los datos de un error
+
+// Una regla que no se cumple: su mensaje sí se puede mostrar a quien hace la petición
+export class ErrorDeNegocio extends Error {
+    constructor(mensaje: string, readonly estado = 400) {
+        super(mensaje);
+    }
+}
+
 // Lee con seguridad los datos de un error capturado, que puede ser de cualquier tipo
 
 export function codigoDeError(err: unknown): string | undefined {

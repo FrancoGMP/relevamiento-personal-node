@@ -1,5 +1,5 @@
 // Guarda y comprueba contraseñas con scrypt. Nunca se almacena la contraseña en claro.
-import { randomBytes, scrypt, timingSafeEqual, ScryptOptions } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual, ScryptOptions } from 'node:crypto';
 
 export const LARGO_MINIMO = 12;
 export const LARGO_MAXIMO = 128;
@@ -30,3 +30,6 @@ export async function coincide(contrasena: string, hash: string): Promise<boolea
     const obtenida = await derivar(contrasena, Buffer.from(sal, 'base64'), { N: Number(N), r: Number(r), p: Number(p) });
     return esperada.length === obtenida.length && timingSafeEqual(esperada, obtenida);
 }
+
+// Marca que se guarda en la sesión: cambia cuando cambia la contraseña
+export const marcaDeCredencial = (hash: string) => createHash('sha256').update(hash).digest('hex');

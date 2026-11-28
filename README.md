@@ -5,6 +5,9 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 ## Funcionalidades
 
 - Entrar con usuario y contraseña, con dos roles: administrador y empleado.
+- Dar de alta, editar, dar de baja y reactivar empleados. La baja conserva el historial.
+- Cada empleado crea su cuenta con un código de un solo uso que le entrega el administrador (vale 48 horas). Un código nuevo sirve también para restablecer la contraseña, pero la anterior vale hasta que se use: para cortar el acceso de inmediato, da de baja y reactiva.
+- El DNI se guarda sin puntos ni espacios y en mayúsculas.
 - Asignar una actividad y un turno a uno o varios empleados a la vez.
 - Ver el listado de empleados.
 - Consultar el reporte de actividades y turnos de un empleado.
@@ -70,9 +73,10 @@ Haz antes una copia de seguridad. Después importa en tu base, en orden, los arc
 ```
 mysql -u root -p relevamiento_app < migraciones/001_usuarios.sql
 mysql -u root -p relevamiento_app < migraciones/002_sesiones.sql
+mysql -u root -p relevamiento_app < migraciones/003_alta_empleados.sql
 ```
 
-No modifican las tablas ni los datos que ya tenías.
+No borran datos. La `003` añade la columna `activo` a `empleados` y usa una sintaxis de MariaDB: en MySQL, quita `IF NOT EXISTS` de su `ALTER TABLE`. Si usas el usuario de base limitado, ejecuta además los `GRANT` nuevos de la sección anterior.
 
 ## Configuración
 
@@ -94,7 +98,10 @@ Recomendado en lugar de `root`. Ejecuta esto como administrador de la base, con 
 ```sql
 CREATE USER 'relevamiento'@'localhost' IDENTIFIED BY 'pon-aqui-tu-contraseña';
 GRANT SELECT, INSERT ON relevamiento_app.* TO 'relevamiento'@'localhost';
+GRANT UPDATE ON relevamiento_app.empleados TO 'relevamiento'@'localhost';
+GRANT UPDATE ON relevamiento_app.usuarios TO 'relevamiento'@'localhost';
 GRANT UPDATE, DELETE ON relevamiento_app.sesiones TO 'relevamiento'@'localhost';
+GRANT UPDATE, DELETE ON relevamiento_app.activaciones TO 'relevamiento'@'localhost';
 ```
 
 Las pruebas crean y borran bases, así que necesitan un usuario con más permisos.
@@ -105,6 +112,7 @@ Las pruebas crean y borran bases, así que necesitan un usuario con más permiso
 - La sesión va en una cookie `HttpOnly` y `SameSite=Strict`. Caduca tras 30 minutos sin uso y, como máximo, a las 8 horas.
 - Las peticiones que modifican datos necesitan el token de la sesión en la cabecera `X-CSRF-Token`.
 - Tras 5 intentos fallidos con un usuario (o 20 desde un equipo) hay que esperar 15 minutos.
+- Del código de activación solo se guarda su huella. Cambiar la contraseña o dar de baja cierra las sesiones abiertas. Tras 10 activaciones fallidas desde un equipo hay que esperar 15 minutos.
 - Los permisos se comprueban en el servidor. El administrador gestiona todo; un empleado solo puede consultar su propio reporte.
 - Solo se atienden peticiones dirigidas a `localhost`, `127.0.0.1` o `[::1]`; las demás reciben `403`.
 - Las respuestas incluyen cabeceras de seguridad. La política de contenido solo admite scripts propios, nunca en línea ni de otros sitios.
@@ -148,11 +156,17 @@ relevamiento_app.sql Esquema de la base
 | `POST /sesion` | Cualquiera | Entra con `{ "usuario", "contrasena" }`. Responde `{ usuario, rol, empleado_id, csrf }` |
 | `GET /sesion` | Con sesión | Datos de la sesión actual, con el mismo formato |
 | `DELETE /sesion` | Con sesión | Cierra la sesión. Responde `204` |
-| `GET /obtenerEmpleados` | Administrador | Lista de empleados |
+| `POST /activacion` | Cualquiera, con un código | `{ "codigo", "usuario", "contrasena" }`. Crea o restablece la cuenta del empleado |
+| `GET /empleados` | Administrador | Fichas completas, incluidas las bajas, con `activo` y `usuario` |
+| `POST /empleados` | Administrador | Alta con `nombre`, `apellido`, `dni`, `puesto`, `fecha_ingreso`, `horario_entrada` y `horario_salida`. Responde `201` con `{ id, codigo, vence }` |
+| `PUT /empleados/:empleado_id` | Administrador | Edita la ficha, con los mismos campos |
+| `PUT /empleados/:empleado_id/activo` | Administrador | `{ "activo": false }` da de baja; `true` reactiva |
+| `POST /empleados/:empleado_id/codigo` | Administrador | Código nuevo, que anula el anterior. Responde `201` con `{ codigo, vence }` |
+| `GET /obtenerEmpleados` | Administrador | Empleados activos, para asignar |
 | `GET /obtenerReporte/:empleado_id` | Administrador, o el propio empleado | Actividades de un empleado con su turno |
 | `POST /guardarTareaYTurno` | Administrador | Guarda un array de asignaciones. Se guardan todas o ninguna |
 
-Sin sesión se responde `401`, sin permiso `403` y con demasiados intentos de entrada `429`. `DELETE /sesion` y `POST /guardarTareaYTurno` exigen la cabecera `X-CSRF-Token` con el valor `csrf` de la sesión.
+Sin sesión se responde `401`, sin permiso `403`, si en la gestión de empleados el empleado no existe `404` y con demasiados intentos `429`. Las peticiones con sesión que modifican datos exigen la cabecera `X-CSRF-Token` con el valor `csrf` de la sesión.
 
 Los datos inválidos reciben una respuesta `400` con el motivo. Las fechas usan `AAAA-MM-DD` y las horas `HH:MM`. Un turno puede terminar al día siguiente de empezar.
 
@@ -175,8 +189,9 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 
 - Falta HTTPS. Por eso solo funciona en el propio equipo.
 - Los valores predeterminados usan `root` sin contraseña; conviene crear un usuario con permisos limitados (ver más arriba).
-- Todavía no se pueden crear cuentas de empleado, ni crear, editar o borrar empleados desde la interfaz.
-- No se puede cambiar ni recuperar una contraseña desde la aplicación.
+- No se pueden editar ni borrar actividades o turnos.
+- El administrador no puede cambiar ni recuperar su contraseña desde la aplicación. El empleado la restablece con un código nuevo.
+- El empleado todavía no ve sus turnos ni actividades.
 - El límite de intentos se guarda en memoria: se reinicia al reiniciar la aplicación.
 - Pendiente antes de abrirla a internet, además de HTTPS: limitar las comprobaciones de contraseña simultáneas y los intentos en total y por cuenta; configurar `trust proxy`; cookie siempre `Secure`; exigir `SESSION_SECRET`; lista configurable de nombres y orígenes admitidos; y registrar quién falla al entrar.
 - No impide turnos duplicados o superpuestos.

@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { api, ErrorDeApi } from '../api';
+import { Activacion } from './Activacion';
 import type { SesionActual } from '../../../src/types/dominio';
 
 export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) => void }) {
@@ -14,6 +15,8 @@ export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) =>
     const [contrasena, setContrasena] = useState('');
     const [enviando, setEnviando] = useState(false);
     const [error, setError] = useState('');
+    const [activando, setActivando] = useState(false);
+    const [aviso, setAviso] = useState('');
 
     async function entrar(evento: FormEvent) {
         evento.preventDefault();
@@ -24,6 +27,7 @@ export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) =>
 
         setEnviando(true);
         setError('');
+        setAviso('');
         try {
             alEntrar(await api.iniciarSesion(usuario.trim(), contrasena));
         } catch (fallo) {
@@ -32,6 +36,18 @@ export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) =>
             setContrasena('');
             setEnviando(false);
         }
+    }
+
+    if (activando) {
+        return (
+            <Activacion
+                alTerminar={mensaje => {
+                    setAviso(mensaje ?? '');
+                    setError('');
+                    setActivando(false);
+                }}
+            />
+        );
     }
 
     return (
@@ -55,10 +71,12 @@ export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) =>
                         value={contrasena}
                         onChange={evento => setContrasena(evento.target.value)}
                     />
+                    {aviso && <Alert severity="success">{aviso}</Alert>}
                     {error && <Alert severity="error">{error}</Alert>}
                     <Button type="submit" variant="contained" disabled={enviando}>
                         {enviando ? 'Entrando…' : 'Entrar'}
                     </Button>
+                    <Button onClick={() => setActivando(true)}>Tengo un código de activación</Button>
                 </Stack>
             </form>
         </Container>

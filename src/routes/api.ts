@@ -4,18 +4,29 @@ import * as empleados from '../controllers/empleados.controller';
 import * as reportes from '../controllers/reportes.controller';
 import * as asignaciones from '../controllers/asignaciones.controller';
 import * as sesion from '../controllers/sesion.controller';
+import * as activacion from '../controllers/activacion.controller';
 import {
-    requiereSesion, soloAdministrador, administradorOElMismoEmpleado, requiereTokenCsrf, limiteDeIntentos
+    requiereSesion, soloAdministrador, administradorOElMismoEmpleado, requiereTokenCsrf, limiteDeIntentos,
+    limiteDeActivacion
 } from '../middlewares/autenticacion';
 
 const router = Router();
 
-router.post('/sesion', limiteDeIntentos, sesion.iniciar); // La única ruta sin sesión
+router.post('/sesion', limiteDeIntentos, sesion.iniciar); // Sin sesión, igual que /activacion
+router.post('/activacion', limiteDeActivacion, activacion.activar);
 router.get('/sesion', requiereSesion, sesion.consultar);
 router.delete('/sesion', requiereSesion, requiereTokenCsrf, sesion.cerrar);
 
 router.get('/obtenerEmpleados', requiereSesion, soloAdministrador, empleados.listar);
 router.get('/obtenerReporte/:empleado_id', requiereSesion, administradorOElMismoEmpleado, reportes.porEmpleado);
 router.post('/guardarTareaYTurno', requiereSesion, soloAdministrador, requiereTokenCsrf, asignaciones.guardar);
+
+// Gestión de empleados
+const gestion = [requiereSesion, soloAdministrador, requiereTokenCsrf];
+router.get('/empleados', requiereSesion, soloAdministrador, empleados.listarFichas);
+router.post('/empleados', gestion, empleados.crear);
+router.put('/empleados/:empleado_id', gestion, empleados.editar);
+router.put('/empleados/:empleado_id/activo', gestion, empleados.cambiarActivo);
+router.post('/empleados/:empleado_id/codigo', gestion, empleados.generarCodigo);
 
 export = router;
