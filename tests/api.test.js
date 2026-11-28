@@ -28,9 +28,9 @@ before(async () => {
                (2, 'Dos', 'Prueba', '2', 'Tester', '2024-01-01', 'trabajando', '09:00', '17:00')
     `);
 
-    // Se cargan aquí porque dbConnection se conecta al importarse y la base debe existir
-    const app = require('../server');
-    connection = require('../dbConnection');
+    // Se cargan después de crear la base y de definir DB_NAME
+    const app = require('../src/app');
+    connection = require('../src/config/db');
     await new Promise(resolve => { server = app.listen(0, resolve); });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -139,8 +139,31 @@ test('Express sirve las páginas y sus scripts', async () => {
 });
 
 test('el código del servidor no queda publicado', async () => {
-    for (const ruta of ['/server.js', '/dbConnection.js', '/package.json']) {
+    for (const ruta of ['/src/app.js', '/src/config/db.js', '/package.json']) {
         const res = await fetch(baseUrl + ruta);
         assert.equal(res.status, 404, ruta);
     }
+});
+
+test('obtenerEmpleados devuelve solo los campos que usa el frontend', async () => {
+    const res = await fetch(`${baseUrl}/obtenerEmpleados`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), [
+        { id: 1, nombre: 'Uno', apellido: 'Prueba', puesto: 'Tester' },
+        { id: 2, nombre: 'Dos', apellido: 'Prueba', puesto: 'Tester' }
+    ]);
+});
+
+test('guardar sin actividades responde 400', async () => {
+    for (const cuerpo of [[], {}]) {
+        const res = await guardar(cuerpo);
+        assert.equal(res.status, 400);
+        assert.deepEqual(await res.json(), { mensaje: 'No se enviaron actividades válidas' });
+    }
+});
+
+test('una asignación sin turno responde un error en JSON', async () => {
+    const res = await guardar([{ empleado_id: 1, descripcion: 'A', fecha: '2026-03-01' }]);
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { mensaje: 'Error al guardar las actividades y los turnos' });
 });

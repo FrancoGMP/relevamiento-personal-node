@@ -1,4 +1,4 @@
-const connection = require('./dbConnection');
+const connection = require('./src/config/db');
 
 const agregarEmpleados = () => {
     const empleados = [
