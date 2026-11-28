@@ -1,6 +1,6 @@
 const connection = require('./src/config/db');
 
-const agregarEmpleados = () => {
+const empleadosDeEjemplo = () => {
     const empleados = [
         {
             nombre: 'Ana',
@@ -85,19 +85,25 @@ const agregarEmpleados = () => {
             horario_salida: '17:00:00'
         }
     ];
-    empleados.forEach(empleado => {
-        const query = 'INSERT INTO empleados (nombre, apellido, dni, puesto, fecha_ingreso, estado, horario_entrada, horario_salida) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
-        const values = [empleado.nombre, empleado.apellido, empleado.dni, empleado.puesto, empleado.fecha_ingreso, empleado.estado, empleado.horario_entrada, empleado.horario_salida];
-
-        connection.query(query, values, (err, result) => {
-            if (err) {
-                console.error('Error al agregar empleado:', err);
-            } else {
-                console.log(`Empleado ${empleado.nombre} agregado con éxito.`);
-            }
-        });
-    });
+    return empleados;
 };
 
+// Inserta de a uno para que los IDs sigan el orden de la lista
+const cargar = async () => {
+    const query = 'INSERT INTO empleados (nombre, apellido, dni, puesto, fecha_ingreso, estado, horario_entrada, horario_salida) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
-agregarEmpleados();
+    for (const empleado of empleadosDeEjemplo()) {
+        const values = [empleado.nombre, empleado.apellido, empleado.dni, empleado.puesto, empleado.fecha_ingreso, empleado.estado, empleado.horario_entrada, empleado.horario_salida];
+
+        try {
+            await connection.promise().query(query, values);
+            console.log(`Empleado ${empleado.nombre} agregado con éxito.`);
+        } catch (err) {
+            console.error('Error al agregar empleado:', err.message);
+        }
+    }
+
+    connection.end(); // Cierra el pool para que el script termine solo
+};
+
+cargar();

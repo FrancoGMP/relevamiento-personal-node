@@ -7,7 +7,8 @@ const path = require('node:path');
 const mysql = require('mysql2/promise');
 
 const TEST_DB = 'relevamiento_app_test';
-process.env.DB_NAME = TEST_DB; // debe definirse antes de cargar server.js
+process.env.DB_NAME = TEST_DB; // tiene prioridad sobre .env
+const { db } = require('../src/config/env');
 
 let admin;
 let connection;
@@ -15,7 +16,11 @@ let server;
 let baseUrl;
 
 before(async () => {
-    admin = await mysql.createConnection({ host: 'localhost', user: 'root', password: '', multipleStatements: true });
+    // Seguro: las pruebas escriben y borran, así que nunca deben apuntar a la base real
+    assert.equal(db.database, TEST_DB);
+
+    const { database, ...servidor } = db; // la base todavía no existe
+    admin = await mysql.createConnection({ ...servidor, multipleStatements: true });
 
     const schema = fs.readFileSync(path.join(__dirname, '..', 'relevamiento_app.sql'), 'utf8')
         .replace(/^(CREATE DATABASE|USE) .*$/gm, '');
