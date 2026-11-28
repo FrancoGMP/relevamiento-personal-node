@@ -75,6 +75,19 @@ export function tareas({ desde, hasta, empleadoId }: FiltroEstadisticas) {
     `, [desde, hasta, empleadoId, empleadoId]);
 }
 
+// Las que el periodo deja fuera, con el mismo criterio de fecha, para poder avisarlo
+export function tareasFuera({ desde, hasta, empleadoId }: FiltroEstadisticas) {
+    return consultar<{ empleado_id: number; anteriores: Cifra; posteriores: Cifra }>(`
+        SELECT a.empleado_id,
+               SUM(COALESCE(t.fecha, a.fecha) < ?) AS anteriores,
+               SUM(COALESCE(t.fecha, a.fecha) > ?) AS posteriores
+        FROM actividades a
+        LEFT JOIN turnos t ON t.id = a.turno_id
+        WHERE ? IS NULL OR a.empleado_id = ?
+        GROUP BY a.empleado_id
+    `, [desde, hasta, empleadoId, empleadoId]);
+}
+
 // Solo turnos ya terminados. Un día cuenta como registrado si alguno de sus turnos tiene entrada
 export function diasConTurno({ desde, hasta, empleadoId }: FiltroEstadisticas) {
     return consultar<{ empleado_id: number; con_registro: Cifra; sin_registro: Cifra }>(`

@@ -57,6 +57,11 @@ export function Resumen() {
     }, []);
 
     const filas = datos?.consulta === consulta ? datos.filas : null;
+    const anteriores = filas?.reduce((total, fila) => total + fila.tareas_anteriores, 0) ?? 0;
+    const posteriores = filas?.reduce((total, fila) => total + fila.tareas_posteriores, 0) ?? 0;
+    const notaDeTareas = 'Se cuentan por la fecha del turno (sin turno, la de registro), no por el día en que se '
+        + 'marcaron.' + (anteriores + posteriores > 0
+        ? ` Fuera de este periodo: ${anteriores} con fecha anterior y ${posteriores} con fecha posterior.` : '');
     const porCorregir = filas?.reduce((total, fila) => total + fila.jornadas_por_corregir, 0) ?? 0;
 
     return (
@@ -118,6 +123,7 @@ export function Resumen() {
                     />
                     <TablaBarras
                         titulo="Tareas"
+                        nota={notaDeTareas}
                         series={[
                             { nombre: 'Hechas', valor: fila => fila.tareas_hechas },
                             { nombre: 'Vencidas', valor: fila => fila.tareas_vencidas },

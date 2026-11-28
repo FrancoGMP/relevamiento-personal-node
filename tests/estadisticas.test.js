@@ -14,6 +14,8 @@ const CERO = {
     tareas_vencidas: 0,
     tareas_en_plazo: 0,
     tareas_sin_turno: 0,
+    tareas_anteriores: 0,
+    tareas_posteriores: 0,
     dias_con_registro: 0,
     dias_sin_registro: 0,
     jornadas_por_corregir: 0
@@ -32,6 +34,10 @@ const limpiar = () => admin.query(`
 before(async () => {
     contexto = await preparar();
     ({ admin, pedir } = contexto);
+    await admin.query(`
+        INSERT INTO usuarios (usuario, password_hash, rol, empleado_id)
+        SELECT 'empleado.dos', password_hash, 'empleado', 2 FROM usuarios WHERE usuario = 'empleado.uno'
+    `);
     jefa = await contexto.iniciarSesion('jefa');
     uno = await contexto.iniciarSesion('empleado.uno');
 });
@@ -319,8 +325,36 @@ test('tareas: la fecha es la del turno y, sin turno, la de registro; los límite
     await actividad('2020-04-01', null, '2020-03-15 10:00:00');
 
     cifras(await de('2020-03-01', '2020-03-31'), {
-        tareas_hechas: 1, tareas_vencidas: 2, tareas_en_plazo: 0, tareas_sin_turno: 1
+        tareas_hechas: 1, tareas_vencidas: 2, tareas_en_plazo: 0, tareas_sin_turno: 1,
+        tareas_anteriores: 2, tareas_posteriores: 2 // Hechas o no
     });
+});
+
+test('tareas: lo marcado hoy con turno fuera de la semana cuenta como anterior o posterior, sin mezclarse', async () => {
+    const { desde, hasta } = await cercaDeHoy();
+    const dos = await contexto.iniciarSesion('empleado.dos');
+    const [antes, despues] = (await admin.query(`
+        SELECT DATE_FORMAT(CURDATE() - INTERVAL 14 DAY, '%Y-%m-%d') AS antes,
+               DATE_FORMAT(CURDATE() + INTERVAL 14 DAY, '%Y-%m-%d') AS despues`))[0].map(Object.values)[0];
+
+    // La fecha de registro es de esta semana: manda la del turno
+    for (const [empleado, sesion, fecha] of [[1, uno, antes], [2, dos, despues]]) {
+        const [{ insertId }] = await actividad(desde, await turno(fecha, '09:00', '10:00', empleado), null, empleado);
+        const res = await pedir(`/mis/actividades/${insertId}/hecha`,
+            { sesion, metodo: 'PUT', cuerpo: { hecha: true } });
+        assert.equal(res.status, 200);
+    }
+
+    const [filaDos, filaUno] = await resumen(desde, hasta);
+    cifras(filaUno, { tareas_hechas: 0, tareas_anteriores: 1, tareas_posteriores: 0 });
+    cifras(filaDos, { tareas_hechas: 0, tareas_anteriores: 0, tareas_posteriores: 1 });
+    assert.deepEqual(await de(desde, hasta, 2), filaDos);
+
+    for (const [sesion, fila] of [[uno, filaUno], [dos, filaDos]]) {
+        const res = await pedir(consultaPropia(desde, hasta), { sesion });
+        assert.equal(res.status, 200);
+        assert.deepEqual(await res.json(), fila);
+    }
 });
 
 // Días con y sin registro
@@ -395,7 +429,7 @@ test('bajas: sin datos en el periodo no aparecen, salvo que se pidan expresament
 
     assert.deepEqual((await resumen('2020-03-01', '2020-03-31')).map(f => f.id), [1]);
     assert.deepEqual(await de('2020-03-01', '2020-03-31', 2),
-        { id: 2, nombre: 'Dos', apellido: 'Prueba', activo: false, ...CERO });
+        { id: 2, nombre: 'Dos', apellido: 'Prueba', activo: false, ...CERO, tareas_posteriores: 1 });
 });
 
 test('bajas: con cualquier dato en el periodo aparecen, marcadas como inactivas', async () => {

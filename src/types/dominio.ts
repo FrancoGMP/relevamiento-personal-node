@@ -105,6 +105,8 @@ export interface ResumenEmpleado extends OpcionEmpleado {
     tareas_vencidas: number;
     tareas_en_plazo: number;
     tareas_sin_turno: number; // Pendientes sin turno
+    tareas_anteriores: number; // Con fecha anterior al periodo, hechas o no
+    tareas_posteriores: number;
     dias_con_registro: number;
     dias_sin_registro: number;
     jornadas_por_corregir: number;

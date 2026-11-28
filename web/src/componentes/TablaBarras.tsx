@@ -23,6 +23,7 @@ interface Propiedades {
     formato?: (valor: number) => string;
     filas: ResumenEmpleado[];
     vacio: string;
+    nota?: string; // Cómo se cuenta, debajo del título
 }
 
 // Cada serie se distingue por la trama además del color
@@ -55,7 +56,7 @@ export function Muestra({ serie }: { serie: number }) {
     );
 }
 
-export function TablaBarras({ titulo, series, apiladas, formato = String, filas, vacio }: Propiedades) {
+export function TablaBarras({ titulo, series, apiladas, formato = String, filas, vacio, nota }: Propiedades) {
     const largo = (fila: ResumenEmpleado) => {
         const valores = series.map(serie => serie.valor(fila));
         return apiladas ? valores.reduce((a, b) => a + b, 0) : Math.max(...valores);
@@ -74,6 +75,7 @@ export function TablaBarras({ titulo, series, apiladas, formato = String, filas,
     return (
         <Box component="section" sx={{ mb: 4 }}>
             <Typography variant="h5" component="h2" gutterBottom>{titulo}</Typography>
+            {nota && <Typography variant="body2" sx={{ mb: 1 }}>{nota}</Typography>}
             {maximo === 0 ? <Typography>{vacio}</Typography> : estrecha ? (
                 <Box component="ul" aria-label={titulo} sx={{ listStyle: 'none', p: 0, m: 0 }}>
                     {filas.map(fila => (

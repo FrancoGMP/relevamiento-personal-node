@@ -11,7 +11,7 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 - Asignar una actividad y un turno a uno o varios empleados a la vez.
 - Ver el listado de empleados.
 - Resumen para el administrador, con gráficos de horas registradas y asignadas, tareas y asistencia por empleado y periodo.
-- Consultar el reporte de actividades y turnos de un empleado, corregirlas y borrarlas.
+- Consultar el reporte de actividades y turnos de un empleado, separado en pendientes y hechas, corregirlas y borrarlas.
 - Cada empleado ve sus turnos y actividades y marca las hechas. Puede deshacerlo el mismo día.
 - Cada empleado ve sus horas registradas y asignadas de la semana y del mes.
 - Cada empleado registra su entrada y salida, con la hora del servidor de base de datos. El administrador corrige los registros. Una entrada sin salida durante 16 horas queda pendiente de corrección. No se registra la ubicación.
@@ -212,6 +212,7 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 | `minutos_registrados` | Jornadas con salida, en el día de su entrada |
 | `minutos_asignados` | Turnos del periodo, también los futuros. El tiempo repetido o superpuesto cuenta una vez; con inicio igual a fin, cero. El que cruza la medianoche es del día en que empieza |
 | `tareas_hechas`, `tareas_vencidas`, `tareas_en_plazo`, `tareas_sin_turno` | Tareas según la fecha de su turno o, si no tienen, la de registro. Las tres últimas son pendientes |
+| `tareas_anteriores`, `tareas_posteriores` | Tareas, hechas o no, cuya fecha queda antes o después del periodo |
 | `dias_con_registro`, `dias_sin_registro` | Días con turnos terminados, según haya o no una entrada desde 4 horas antes del inicio hasta el fin de alguno |
 | `jornadas_por_corregir` | Entradas sin salida desde hace 16 horas o más |
 
