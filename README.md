@@ -229,3 +229,7 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 - No impide turnos duplicados o superpuestos.
 - El resumen no distingue ausencias justificadas: no hay vacaciones, festivos ni licencias. Los turnos de quien está de baja siguen contando, y borrar o corregir datos cambia las cifras de periodos pasados.
 - La tabla `reportes` existe, pero todavía no se usa.
+
+## Licencia
+
+MIT. Consulta el archivo [LICENSE](LICENSE).
