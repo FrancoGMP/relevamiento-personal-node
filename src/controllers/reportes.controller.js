@@ -10,7 +10,7 @@ async function porEmpleado(req, res) {
     try {
         res.json(await actividadesRepository.listarPorEmpleado(req.params.empleado_id));
     } catch (err) {
-        console.error('Error al obtener el reporte:', err);
+        console.error('Error al obtener el reporte:', err.code || err.message);
         res.status(500).json({ error: 'Error al obtener el reporte del empleado' });
     }
 }

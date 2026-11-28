@@ -53,7 +53,7 @@ Abre <http://localhost:3001>.
 
 | Variable | Valor predeterminado | Descripción |
 |---|---|---|
-| `HOST` | `127.0.0.1` | Dirección en la que escucha. El valor predeterminado solo admite conexiones de este equipo |
+| `HOST` | `127.0.0.1` | Dirección en la que escucha. Mientras no haya inicio de sesión solo se admiten `127.0.0.1`, `localhost` o `::1`; con otra, la aplicación no arranca |
 | `PORT` | `3001` | Puerto de la aplicación |
 | `DB_HOST` | `localhost` | Servidor de base de datos |
 | `DB_PORT` | `3306` | Puerto de la base de datos |
@@ -61,13 +61,30 @@ Abre <http://localhost:3001>.
 | `DB_PASSWORD` | vacío | Contraseña |
 | `DB_NAME` | `relevamiento_app` | Nombre de la base. Si lo cambias, cámbialo también en el script SQL |
 
+### Usuario de base de datos con permisos limitados
+
+Recomendado en lugar de `root`. Ejecuta esto como administrador de la base, con una contraseña propia, y pon los mismos datos en `.env`:
+
+```sql
+CREATE USER 'relevamiento'@'localhost' IDENTIFIED BY 'pon-aqui-tu-contraseña';
+GRANT SELECT, INSERT ON relevamiento_app.* TO 'relevamiento'@'localhost';
+```
+
+Las pruebas crean y borran bases, así que necesitan un usuario con más permisos.
+
+## Seguridad
+
+- Solo se atienden peticiones dirigidas a `localhost`, `127.0.0.1` o `[::1]`; las demás reciben `403`.
+- Las respuestas incluyen cabeceras de seguridad. La política de contenido solo admite scripts propios y los de Materialize en `cdnjs.cloudflare.com`, nunca en línea.
+- Los archivos del CDN se cargan con verificación de integridad (SRI). Si cambias su versión, actualiza la firma.
+
 ## Pruebas
 
 ```
 npm test
 ```
 
-Necesitan la base de datos encendida y un usuario con permiso para crear y borrar bases. Usan una base propia, `relevamiento_app_test`, que **se borra y se vuelve a crear** en cada ejecución.
+Salvo las de `tests/seguridad.test.js`, necesitan la base de datos encendida y un usuario con permiso para crear y borrar bases. Usan una base propia, `relevamiento_app_test`, que **se borra y se vuelve a crear** en cada ejecución.
 
 ## Estructura
 
@@ -77,6 +94,7 @@ src/
   server.js          Punto de entrada
   app.js             Configuración de Express
   config/            Variables de entorno y conexión
+  middlewares/       Protecciones comunes a las peticiones
   routes/            Qué URL llama a qué función
   controllers/       Leen la petición y responden
   validators/        Comprueban el formato de los datos recibidos
@@ -114,8 +132,8 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 
 Es un proyecto para uso local. **No debe publicarse en una red tal como está:**
 
-- No tiene inicio de sesión ni permisos. Por eso, de forma predeterminada, solo escucha en el propio equipo.
-- Los valores predeterminados usan `root` sin contraseña; en otro entorno, crea un usuario con permisos limitados.
+- No tiene inicio de sesión ni permisos. Por eso solo funciona en el propio equipo.
+- Los valores predeterminados usan `root` sin contraseña; conviene crear un usuario con permisos limitados (ver más arriba).
 - No impide turnos duplicados o superpuestos.
 - No permite crear, editar ni borrar empleados, actividades o turnos desde la interfaz.
 - Las tablas `asistencias` y `reportes` existen, pero todavía no se usan.

@@ -10,7 +10,7 @@ if (fs.existsSync(envFile)) {
 
 // Los valores por defecto corresponden a una instalación local de XAMPP
 module.exports = {
-    // Solo este equipo. La aplicación no tiene inicio de sesión: no abrirla a la red sin añadirlo
+    // Solo este equipo. La aplicación no tiene inicio de sesión: server.js no arranca con otra dirección
     host: process.env.HOST || '127.0.0.1',
     port: Number(process.env.PORT || 3001),
     db: {
