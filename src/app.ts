@@ -3,6 +3,8 @@ import express from 'express';
 import path from 'node:path';
 import apiRoutes = require('./routes/api');
 import { cabeceras, soloEsteEquipo } from './middlewares/seguridad';
+import { mismoOrigen } from './middlewares/autenticacion';
+import { sesiones } from './config/sesiones';
 
 // Errores que genera Express o body-parser
 interface ErrorHttp extends Error {
@@ -18,6 +20,8 @@ app.use(soloEsteEquipo); // Antes que las páginas y la API
 
 app.use(express.static(path.join(__dirname, 'public'))); // Frontend compilado por Vite
 app.use(express.json()); // Para analizar JSON
+app.use(mismoOrigen);
+app.use(sesiones); // Después de los estáticos: las páginas no consultan la base
 app.use(apiRoutes);
 
 // Errores no capturados (por ejemplo, un JSON mal formado): responder sin detalles internos

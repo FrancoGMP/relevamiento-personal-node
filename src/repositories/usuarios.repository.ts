@@ -1,0 +1,33 @@
+// SQL de la tabla usuarios
+import type { RowDataPacket } from 'mysql2/promise';
+import pool = require('../config/db');
+import type { Rol } from '../types/dominio';
+
+export interface FilaUsuario {
+    id: number;
+    empleado_id: number | null;
+    usuario: string;
+    password_hash: string;
+    rol: Rol;
+    activo: number;
+}
+
+const COLUMNAS = 'id, empleado_id, usuario, password_hash, rol, activo';
+
+async function buscar(condicion: 'usuario = ?' | 'id = ?', valor: string | number): Promise<FilaUsuario | undefined> {
+    const [filas] = await pool.promise().query<(FilaUsuario & RowDataPacket)[]>(
+        `SELECT ${COLUMNAS} FROM usuarios WHERE ${condicion}`,
+        [valor]
+    );
+    return filas[0];
+}
+
+export const buscarPorNombre = (usuario: string) => buscar('usuario = ?', usuario);
+export const buscarPorId = (id: number) => buscar('id = ?', id);
+
+export async function insertarAdministrador(usuario: string, hash: string): Promise<void> {
+    await pool.promise().query(
+        "INSERT INTO usuarios (usuario, password_hash, rol) VALUES (?, ?, 'administrador')",
+        [usuario, hash]
+    );
+}

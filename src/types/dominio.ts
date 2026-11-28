@@ -1,5 +1,15 @@
 // Tipos del dominio que comparten las capas
 
+export type Rol = 'administrador' | 'empleado';
+
+// Lo que el frontend sabe de quien ha entrado
+export interface SesionActual {
+    usuario: string;
+    rol: Rol;
+    empleado_id: number | null;
+    csrf: string; // Se envía en las peticiones que modifican datos
+}
+
 // El navegador envía los ID como texto
 export type Id = number | string;
 

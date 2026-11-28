@@ -4,40 +4,18 @@ const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const mysql = require('mysql2/promise');
+// La base, los usuarios y la comprobación de que es la de pruebas están en ayuda.js
+const { preparar, asignacion } = require('./ayuda');
 
-const TEST_DB = 'relevamiento_app_test';
-process.env.DB_NAME = TEST_DB; // tiene prioridad sobre .env
-const { db } = require('../dist/config/env');
-
+let contexto;
 let admin;
-let connection;
-let server;
 let baseUrl;
+let sesion; // De la administradora
 
 before(async () => {
-    // Seguro: las pruebas escriben y borran, así que nunca deben apuntar a la base real
-    assert.equal(db.database, TEST_DB);
-
-    const { database, ...servidor } = db; // la base todavía no existe
-    admin = await mysql.createConnection({ ...servidor, multipleStatements: true });
-
-    const schema = fs.readFileSync(path.join(__dirname, '..', 'relevamiento_app.sql'), 'utf8')
-        .replace(/^(CREATE DATABASE|USE) .*$/gm, '');
-
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB}; CREATE DATABASE ${TEST_DB}; USE ${TEST_DB};`);
-    await admin.query(schema);
-    await admin.query(`
-        INSERT INTO empleados (id, nombre, apellido, dni, puesto, fecha_ingreso, estado, horario_entrada, horario_salida)
-        VALUES (1, 'Uno', 'Prueba', '1', 'Tester', '2024-01-01', 'trabajando', '09:00', '17:00'),
-               (2, 'Dos', 'Prueba', '2', 'Tester', '2024-01-01', 'trabajando', '09:00', '17:00')
-    `);
-
-    // Se cargan después de crear la base y de definir DB_NAME
-    const app = require('../dist/app');
-    connection = require('../dist/config/db');
-    await new Promise(resolve => { server = app.listen(0, resolve); });
-    baseUrl = `http://127.0.0.1:${server.address().port}`;
+    contexto = await preparar();
+    ({ admin, baseUrl } = contexto);
+    sesion = await contexto.iniciarSesion('jefa');
 });
 
 beforeEach(async () => {
@@ -45,31 +23,12 @@ beforeEach(async () => {
 });
 
 after(async () => {
-    server?.close();
-    connection?.end();
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB}`);
-    await admin.end();
+    await contexto?.cerrar();
 });
 
-const asignacion = (empleado_id, descripcion, fechaTurno, inicio, fin) => ({
-    empleado_id,
-    descripcion,
-    fecha: '2026-03-01',
-    turno: { fecha: fechaTurno, horario_inicio: inicio, horario_fin: fin }
-});
-
-const guardar = cuerpo => fetch(`${baseUrl}/guardarTareaYTurno`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo)
-});
-
-const contar = async () => {
-    const [[fila]] = await admin.query(
-        'SELECT (SELECT COUNT(*) FROM actividades) AS actividades, (SELECT COUNT(*) FROM turnos) AS turnos'
-    );
-    return fila;
-};
+const consultar = ruta => contexto.pedir(ruta, { sesion });
+const guardar = cuerpo => contexto.pedir('/guardarTareaYTurno', { sesion, metodo: 'POST', cuerpo });
+const contar = () => contexto.contar();
 
 test('cada actividad queda vinculada con su propio turno', async () => {
     const res = await guardar([
@@ -120,7 +79,7 @@ test('el reporte devuelve una fila por actividad, con los datos de su turno', as
     await guardar([asignacion(1, 'B', '2026-03-03', '11:00', '12:00')]);
     await guardar([asignacion(1, 'C', '2026-03-04', '13:00', '14:00')]);
 
-    const res = await fetch(`${baseUrl}/obtenerReporte/1`);
+    const res = await consultar('/obtenerReporte/1');
     assert.equal(res.status, 200);
     const filas = await res.json();
 
@@ -136,13 +95,13 @@ test('el reporte devuelve una fila por actividad, con los datos de su turno', as
 
 test('una actividad antigua sin turno_id aparece sin horario', async () => {
     await admin.query("INSERT INTO actividades (empleado_id, descripcion, fecha) VALUES (1, 'antigua', '2024-11-06')");
-    const filas = await (await fetch(`${baseUrl}/obtenerReporte/1`)).json();
+    const filas = await (await consultar('/obtenerReporte/1')).json();
     assert.equal(filas.length, 1);
     assert.equal(filas[0].fecha_turno, null);
 });
 
 test('un empleado sin actividades recibe una lista vacía', async () => {
-    const res = await fetch(`${baseUrl}/obtenerReporte/2`);
+    const res = await consultar('/obtenerReporte/2');
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), []);
 });
@@ -185,7 +144,7 @@ test('la carpeta publicada no contiene fuentes ni mapas de código', () => {
 });
 
 test('obtenerEmpleados devuelve solo los campos que usa el frontend', async () => {
-    const res = await fetch(`${baseUrl}/obtenerEmpleados`);
+    const res = await consultar('/obtenerEmpleados');
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), [
         { id: 1, nombre: 'Uno', apellido: 'Prueba', puesto: 'Tester' },
@@ -236,19 +195,19 @@ test('se aceptan el ID como texto y los turnos que cruzan la medianoche', async 
 });
 
 test('un JSON mal formado responde 400 sin detalles internos', async () => {
-    const res = await fetch(`${baseUrl}/guardarTareaYTurno`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '[{'
-    });
+    const res = await contexto.pedir('/guardarTareaYTurno', { sesion, metodo: 'POST', cuerpo: '[{' });
     assert.equal(res.status, 400);
     assert.deepEqual(await res.json(), { mensaje: 'La petición no es válida' });
 });
 
 test('el reporte rechaza un ID que no es un número', async () => {
     for (const id of ['abc', '1abc', '0', '-1']) {
-        const res = await fetch(`${baseUrl}/obtenerReporte/${id}`);
+        const res = await consultar(`/obtenerReporte/${id}`);
         assert.equal(res.status, 400, id);
+        assert.equal(res.headers.get('x-content-type-options'), 'nosniff', id);
+        assert.equal(res.headers.get('x-frame-options'), 'DENY', id);
+        assert.equal(res.headers.get('referrer-policy'), 'same-origin', id);
+        assert.ok(res.headers.get('content-security-policy'), id);
     }
 });
 

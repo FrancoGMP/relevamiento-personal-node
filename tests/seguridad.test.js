@@ -39,7 +39,7 @@ const directivas = politica => Object.fromEntries(
 const comprobarCabeceras = (res, caso) => {
     assert.equal(res.cabeceras['x-content-type-options'], 'nosniff', caso);
     assert.equal(res.cabeceras['x-frame-options'], 'DENY', caso);
-    assert.equal(res.cabeceras['referrer-policy'], 'no-referrer', caso);
+    assert.equal(res.cabeceras['referrer-policy'], 'same-origin', caso);
     assert.equal(res.cabeceras['x-powered-by'], undefined, caso);
     assert.ok(res.cabeceras['content-security-policy'], caso);
 };
@@ -123,6 +123,9 @@ describe('peticiones a la aplicación', () => {
             { ruta: '/' },
             { ruta: '/index.html' },
             { ruta: script },
+            { ruta: '/sesion' },
+            { ruta: '/sesion', metodo: 'POST' },
+            { ruta: '/sesion', metodo: 'DELETE' },
             { ruta: '/obtenerEmpleados' },
             { ruta: '/obtenerReporte/1' },
             { ruta: '/no-existe' },
@@ -147,7 +150,7 @@ describe('peticiones a la aplicación', () => {
         const casos = [
             [200, { ruta: '/' }],
             [200, { ruta: script }],
-            [400, { ruta: '/obtenerReporte/abc' }],
+            [401, { ruta: '/obtenerReporte/abc' }], // Sin sesión no se llega a validar el ID
             [400, {
                 ruta: '/guardarTareaYTurno',
                 metodo: 'POST',

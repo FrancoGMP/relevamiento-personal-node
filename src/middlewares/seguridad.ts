@@ -1,7 +1,7 @@
 // Protecciones comunes a todas las peticiones: nombres de equipo admitidos y cabeceras de seguridad
 import type { Request, Response, NextFunction } from 'express';
 
-// Mientras no haya inicio de sesión solo se atiende a quien pide por el propio equipo.
+// Mientras no haya HTTPS solo se atiende a quien pide por el propio equipo.
 // Así una web ajena no puede llegar a la aplicación apuntando su dominio a 127.0.0.1.
 const NOMBRES_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -30,7 +30,7 @@ export function cabeceras(req: Request, res: Response, next: NextFunction): void
         'Content-Security-Policy': POLITICA_DE_CONTENIDO,
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
-        'Referrer-Policy': 'no-referrer'
+        'Referrer-Policy': 'same-origin'
     });
     next();
 }
