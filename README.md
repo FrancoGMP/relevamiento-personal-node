@@ -10,7 +10,7 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 
 ## Tecnologías
 
-- Node.js y Express
+- Node.js y Express, con el backend en TypeScript (se compila a `dist/`)
 - MySQL o MariaDB (por ejemplo, la incluida en XAMPP), mediante `mysql2`
 - HTML y JavaScript sin framework, con Materialize desde CDN (requiere internet)
 
@@ -38,6 +38,7 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 4. Opcional, con la tabla de empleados vacía: carga empleados de ejemplo.
 
    ```
+   npm run build
    node consultas.js
    ```
 
@@ -46,6 +47,8 @@ Aplicación web para asignar actividades y turnos a empleados y consultar lo asi
 ```
 npm start
 ```
+
+`npm start` y `npm test` compilan antes de ejecutar. `npm run build` solo compila y comprueba los tipos. Tras cambiar el código, vuelve a arrancar la aplicación. Compilar necesita las dependencias de desarrollo: no instales con `--omit=dev`.
 
 Abre <http://localhost:3001>.
 
@@ -91,8 +94,8 @@ Salvo las de `tests/seguridad.test.js`, necesitan la base de datos encendida y u
 ```
 public/              Páginas y scripts del navegador
 src/
-  server.js          Punto de entrada
-  app.js             Configuración de Express
+  server.ts          Punto de entrada
+  app.ts             Configuración de Express
   config/            Variables de entorno y conexión
   middlewares/       Protecciones comunes a las peticiones
   routes/            Qué URL llama a qué función
@@ -100,6 +103,9 @@ src/
   validators/        Comprueban el formato de los datos recibidos
   services/          Reglas de negocio
   repositories/      Consultas SQL
+  types/             Tipos del dominio
+  utils/             Funciones de apoyo
+dist/                Código compilado (no se sube a git)
 tests/               Pruebas de la API
 consultas.js         Carga de empleados de ejemplo
 relevamiento_app.sql Esquema de la base

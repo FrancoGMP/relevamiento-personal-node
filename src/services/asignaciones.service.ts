@@ -1,9 +1,10 @@
 // Regla de negocio: cada actividad se guarda con su turno; se guarda todo o nada
-const pool = require('../config/db');
-const turnosRepository = require('../repositories/turnos.repository');
-const actividadesRepository = require('../repositories/actividades.repository');
+import pool = require('../config/db');
+import * as turnosRepository from '../repositories/turnos.repository';
+import * as actividadesRepository from '../repositories/actividades.repository';
+import type { AsignacionNueva } from '../types/dominio';
 
-async function guardar(tareas) {
+export async function guardar(tareas: AsignacionNueva[]): Promise<void> {
     const conn = await pool.promise().getConnection();
     try {
         await conn.beginTransaction();
@@ -21,5 +22,3 @@ async function guardar(tareas) {
         conn.release();
     }
 }
-
-module.exports = { guardar };

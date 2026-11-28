@@ -8,7 +8,7 @@ const mysql = require('mysql2/promise');
 
 const TEST_DB = 'relevamiento_app_test';
 process.env.DB_NAME = TEST_DB; // tiene prioridad sobre .env
-const { db } = require('../src/config/env');
+const { db } = require('../dist/config/env');
 
 let admin;
 let connection;
@@ -34,8 +34,8 @@ before(async () => {
     `);
 
     // Se cargan después de crear la base y de definir DB_NAME
-    const app = require('../src/app');
-    connection = require('../src/config/db');
+    const app = require('../dist/app');
+    connection = require('../dist/config/db');
     await new Promise(resolve => { server = app.listen(0, resolve); });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -155,7 +155,7 @@ test('Express sirve las páginas y sus scripts', async () => {
 });
 
 test('el código del servidor no queda publicado', async () => {
-    for (const ruta of ['/src/app.js', '/src/config/db.js', '/package.json']) {
+    for (const ruta of ['/src/app.ts', '/src/config/db.ts', '/dist/app.js', '/package.json']) {
         const res = await fetch(baseUrl + ruta);
         assert.equal(res.status, 404, ruta);
     }
@@ -230,6 +230,6 @@ test('el reporte rechaza un ID que no es un número', async () => {
 });
 
 test('por defecto el servidor solo escucha en este equipo', () => {
-    const { host } = require('../src/config/env');
+    const { host } = require('../dist/config/env');
     assert.equal(host, process.env.HOST || '127.0.0.1');
 });

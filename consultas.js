@@ -1,4 +1,4 @@
-const connection = require('./src/config/db');
+const connection = require('./dist/config/db');
 
 const empleadosDeEjemplo = () => {
     const empleados = [

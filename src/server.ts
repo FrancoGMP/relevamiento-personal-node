@@ -1,6 +1,6 @@
 // Punto de entrada: solo arranca el servidor
-const { host, port } = require('./config/env');
-const app = require('./app');
+import { host, port } from './config/env';
+import app = require('./app');
 
 // Sin inicio de sesión, abrir la aplicación a la red dejaría los datos a la vista de cualquiera.
 if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {

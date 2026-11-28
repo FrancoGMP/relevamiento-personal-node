@@ -2,9 +2,12 @@
   "name": "app",
   "version": "1.0.0",
   "description": "",
-  "main": "src/server.js",
+  "main": "dist/server.js",
   "scripts": {
-    "start": "node src/server.js",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc",
+    "prestart": "npm run build",
+    "start": "node dist/server.js",
+    "pretest": "npm run build",
     "test": "node --test"
   },
   "keywords": [],
@@ -16,5 +19,10 @@
   "dependencies": {
     "express": "^4.22.3",
     "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/node": "^20.19.43",
+    "typescript": "^7.0.2"
   }
 }

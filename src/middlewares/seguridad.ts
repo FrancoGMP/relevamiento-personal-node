@@ -1,4 +1,5 @@
 // Protecciones comunes a todas las peticiones: nombres de equipo admitidos y cabeceras de seguridad
+import type { Request, Response, NextFunction } from 'express';
 
 // Mientras no haya inicio de sesión solo se atiende a quien pide por el propio equipo.
 // Así una web ajena no puede llegar a la aplicación apuntando su dominio a 127.0.0.1.
@@ -18,15 +19,16 @@ const POLITICA_DE_CONTENIDO = [
     "frame-ancestors 'none'"
 ].join('; ');
 
-function soloEsteEquipo(req, res, next) {
+export function soloEsteEquipo(req: Request, res: Response, next: NextFunction): void {
     const nombre = (req.headers.host || '').replace(/:\d+$/, ''); // Sin el puerto
     if (!NOMBRES_LOCALES.has(nombre.toLowerCase())) {
-        return res.status(403).json({ mensaje: 'Acceso no permitido' });
+        res.status(403).json({ mensaje: 'Acceso no permitido' });
+        return;
     }
     next();
 }
 
-function cabeceras(req, res, next) {
+export function cabeceras(req: Request, res: Response, next: NextFunction): void {
     res.set({
         'Content-Security-Policy': POLITICA_DE_CONTENIDO,
         'X-Content-Type-Options': 'nosniff',
@@ -35,5 +37,3 @@ function cabeceras(req, res, next) {
     });
     next();
 }
-
-module.exports = { cabeceras, soloEsteEquipo };

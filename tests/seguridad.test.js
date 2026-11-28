@@ -10,7 +10,7 @@ const { spawn } = require('node:child_process');
 // Si por error alguna petición llegara a la base, nunca sería a la real
 process.env.DB_NAME = 'relevamiento_app_test';
 
-const SERVIDOR = path.join(__dirname, '..', 'src', 'server.js');
+const SERVIDOR = path.join(__dirname, '..', 'dist', 'server.js');
 const MATERIALIZE = 'https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/';
 
 // fetch no permite fijar la cabecera Host, por eso se usa node:http
@@ -50,14 +50,14 @@ describe('peticiones a la aplicación', () => {
     let puerto;
 
     before(async () => {
-        const app = require('../src/app');
+        const app = require('../dist/app');
         await new Promise(resolve => { server = app.listen(0, '127.0.0.1', resolve); });
         puerto = server.address().port;
     });
 
     after(async () => {
         server?.close();
-        await require('../src/config/db').promise().end();
+        await require('../dist/config/db').promise().end();
     });
 
     test('se atienden los nombres del propio equipo, con y sin puerto', async () => {
