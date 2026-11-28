@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { api, ErrorDeApi } from '../api';
-import { TablaBarras } from '../componentes/TablaBarras';
+import { nombreOrdenado, TablaBarras } from '../componentes/TablaBarras';
 import { fecha } from '../formato';
 import { PERIODOS, rangoDe, type Periodo, type Rango } from '../periodos';
 import { usarAlVolver } from '../usarAlVolver';
@@ -79,8 +79,8 @@ export function Resumen() {
                 <TextField select label="Empleado" value={empleado} sx={{ minWidth: 220 }}
                     onChange={evento => setEmpleado(Number(evento.target.value))}>
                     <MenuItem value={0}>Todos</MenuItem>
-                    {empleados.map(({ id, nombre, apellido, activo }) => (
-                        <MenuItem key={id} value={id}>{nombre} {apellido}{!activo && ' (de baja)'}</MenuItem>
+                    {empleados.map(opcion => (
+                        <MenuItem key={opcion.id} value={opcion.id}>{nombreOrdenado(opcion)}</MenuItem>
                     ))}
                 </TextField>
             </Stack>
