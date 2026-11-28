@@ -62,7 +62,10 @@
                     } else {
                         data.forEach(item => {
                             const li = document.createElement('li');
-                            li.textContent = `Actividad: ${item.descripcion}, Fecha: ${item.fecha}, Inicio: ${item.horario_inicio}, Fin: ${item.horario_fin}`;
+                            const turno = item.fecha_turno
+                                ? `Turno: ${item.fecha_turno}, Inicio: ${item.horario_inicio}, Fin: ${item.horario_fin}`
+                                : 'Sin turno asignado';
+                            li.textContent = `Actividad: ${item.descripcion}, Registrada: ${item.fecha}, ${turno}`;
                             listaActividades.appendChild(li);
                         });
                     }

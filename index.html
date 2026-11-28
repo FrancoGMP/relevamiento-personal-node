@@ -23,69 +23,7 @@
             <div class="col s12 m6">
                 <h5>Lista de Empleados</h5>
                 <ul class="collection" id="lista-empleados">
-                    <li class="collection-item">
-                        <span>Juan Pérez</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="1">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>Ana Gómez</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="2">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>Carlos López</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="3">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>María Pérez</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="7">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>Luis Fernández</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="8">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>Laura Gutiérrez</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="9">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>Sofía Martínez</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="10">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>Javier Ramírez</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="11">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
-                    <li class="collection-item">
-                        <span>Valentina López</span>
-                        <label>
-                            <input type="checkbox" class="asignar" data-id="12">
-                            <span>Asignar</span>
-                        </label>
-                    </li>
+                    <!-- Se completa desde la API -->
                 </ul>
             </div>
     
@@ -128,10 +66,49 @@
     </div>
     
     <script>
-        const actividadesAsignadas = []; 
+        // Cargar los empleados reales, para asignar usando sus IDs de la base
+        function cargarEmpleados() {
+            const lista = document.getElementById('lista-empleados');
+
+            fetch('http://localhost:3001/obtenerEmpleados')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(empleados => {
+                    empleados.forEach(empleado => {
+                        const item = document.createElement('li');
+                        item.className = 'collection-item';
+
+                        const nombre = document.createElement('span');
+                        nombre.textContent = `${empleado.nombre} ${empleado.apellido}`;
+
+                        const label = document.createElement('label');
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.className = 'asignar';
+                        checkbox.dataset.id = empleado.id;
+                        const texto = document.createElement('span');
+                        texto.textContent = 'Asignar';
+
+                        label.append(checkbox, texto);
+                        item.append(nombre, label);
+                        lista.appendChild(item);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error al cargar empleados:', error);
+                    alert('No se pudo cargar la lista de empleados.');
+                });
+        }
+
+        cargarEmpleados();
 
         // Guardar actividades y turnos
         document.getElementById('guardar').addEventListener('click', function() {
+            const boton = this;
             const checkboxes = document.querySelectorAll('.asignar:checked');
             const descripcion = document.getElementById('tarea').value;
 
@@ -145,20 +122,20 @@
                 return;
             }
 
-            // Asignar actividad y turno a cada empleado seleccionado
-            checkboxes.forEach(checkbox => {
-                const empleado_id = checkbox.getAttribute('data-id');
-                actividadesAsignadas.push({ 
-                    empleado_id, 
-                    descripcion, 
-                    fecha: new Date().toISOString().split('T')[0],  // Fecha actual en formato 'YYYY-MM-DD'
-                    turno: {
-                        fecha: fechaTurno,
-                        horario_inicio: horarioInicio,
-                        horario_fin: horarioFin
-                    }
-                });
-            });
+            // Asignar actividad y turno a cada empleado seleccionado.
+            // El array se crea en cada envío: si uno falla, no se acumula en el siguiente.
+            const actividadesAsignadas = Array.from(checkboxes, checkbox => ({
+                empleado_id: checkbox.getAttribute('data-id'),
+                descripcion,
+                fecha: new Date().toLocaleDateString('en-CA'), // Fecha local en formato 'YYYY-MM-DD'
+                turno: {
+                    fecha: fechaTurno,
+                    horario_inicio: horarioInicio,
+                    horario_fin: horarioFin
+                }
+            }));
+
+            boton.disabled = true; // Evitar envíos repetidos
 
             // Enviar las actividades asignadas al servidor
             fetch('http://localhost:3001/guardarTareaYTurno', {
@@ -174,7 +151,6 @@
             })
             .then(data => {
                 alert(data.mensaje);
-                actividadesAsignadas.length = 0; // Limpiar el array después de guardar
                 document.getElementById('tarea').value = ''; // Limpiar el campo de actividad
                 document.getElementById('fechaTurno').value = ''; // Limpiar fecha del turno
                 document.getElementById('horarioInicio').value = ''; // Limpiar horario de inicio
@@ -188,6 +164,9 @@
             .catch(error => {
                 console.error('Error:', error);
                 alert('Hubo un error al guardar las actividades y los turnos. Inténtalo de nuevo más tarde.');
+            })
+            .finally(() => {
+                boton.disabled = false;
             });
         });
     </script>

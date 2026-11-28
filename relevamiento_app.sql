@@ -1,6 +1,32 @@
 CREATE DATABASE IF NOT EXISTS relevamiento_app;
 USE relevamiento_app;
 
+-- Tabla empleados
+CREATE TABLE IF NOT EXISTS empleados (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    nombre VARCHAR(255) NOT NULL,
+    apellido VARCHAR(255) NOT NULL,
+    dni VARCHAR(50) NOT NULL,
+    puesto VARCHAR(255) NOT NULL,
+    fecha_ingreso DATE NOT NULL,
+    estado ENUM('no', 'trabajando') NOT NULL,
+    horario_entrada TIME NOT NULL,
+    horario_salida TIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE (dni)
+) ENGINE=InnoDB;
+
+-- Tabla turnos
+CREATE TABLE IF NOT EXISTS turnos (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    empleado_id BIGINT NOT NULL,
+    fecha DATE NOT NULL,
+    horario_inicio TIME NOT NULL,
+    horario_fin TIME NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
+) ENGINE=InnoDB;
+
 -- Tabla actividades
 CREATE TABLE IF NOT EXISTS actividades (
     id BIGINT NOT NULL AUTO_INCREMENT,
@@ -24,21 +50,6 @@ CREATE TABLE IF NOT EXISTS asistencias (
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 ) ENGINE=InnoDB;
 
--- Tabla empleados
-CREATE TABLE IF NOT EXISTS empleados (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    nombre VARCHAR(255) NOT NULL,
-    apellido VARCHAR(255) NOT NULL,
-    dni VARCHAR(50) NOT NULL,
-    puesto VARCHAR(255) NOT NULL,
-    fecha_ingreso DATE NOT NULL,
-    estado ENUM('no', 'trabajando') NOT NULL,
-    horario_entrada TIME NOT NULL,
-    horario_salida TIME NOT NULL,
-    PRIMARY KEY (id),
-    UNIQUE (dni)
-) ENGINE=InnoDB;
-
 -- Tabla reportes
 CREATE TABLE IF NOT EXISTS reportes (
     id BIGINT NOT NULL AUTO_INCREMENT,
@@ -46,17 +57,6 @@ CREATE TABLE IF NOT EXISTS reportes (
     periodo VARCHAR(255) NOT NULL,
     horas_trabajadas INT NOT NULL,
     incidencias TEXT NULL,
-    PRIMARY KEY (id),
-    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
-) ENGINE=InnoDB;
-
--- Tabla turnos
-CREATE TABLE IF NOT EXISTS turnos (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    empleado_id BIGINT NOT NULL,
-    fecha DATE NOT NULL,
-    horario_inicio TIME NOT NULL,
-    horario_fin TIME NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 ) ENGINE=InnoDB;
