@@ -5,6 +5,7 @@ import apiRoutes = require('./routes/api');
 import { cabeceras, soloEsteEquipo } from './middlewares/seguridad';
 import { mismoOrigen } from './middlewares/autenticacion';
 import { sesiones } from './config/sesiones';
+import { modoPublico } from './config/env';
 
 // Errores que genera Express o body-parser
 interface ErrorHttp extends Error {
@@ -15,6 +16,8 @@ interface ErrorHttp extends Error {
 const app = express();
 
 app.disable('x-powered-by');
+// Tras el proxy de Vercel, la IP y el protocolo reales llegan en las cabeceras X-Forwarded-*
+if (modoPublico) app.set('trust proxy', 1);
 app.use(cabeceras);
 app.use(soloEsteEquipo); // Antes que las páginas y la API
 

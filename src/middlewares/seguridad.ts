@@ -1,7 +1,8 @@
 // Protecciones comunes a todas las peticiones: nombres de equipo admitidos y cabeceras de seguridad
 import type { Request, Response, NextFunction } from 'express';
+import { dominiosPublicos, modoPublico } from '../config/env';
 
-// Mientras no haya HTTPS solo se atiende a quien pide por el propio equipo.
+// Solo se atiende a quien pide por el propio equipo o por un dominio de DOMINIOS_PUBLICOS.
 // Así una web ajena no puede llegar a la aplicación apuntando su dominio a 127.0.0.1.
 const NOMBRES_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -18,7 +19,7 @@ const POLITICA_DE_CONTENIDO = [
 
 export function soloEsteEquipo(req: Request, res: Response, next: NextFunction): void {
     const nombre = (req.headers.host || '').replace(/:\d+$/, ''); // Sin el puerto
-    if (!NOMBRES_LOCALES.has(nombre.toLowerCase())) {
+    if (!NOMBRES_LOCALES.has(nombre.toLowerCase()) && !dominiosPublicos.includes(nombre.toLowerCase())) {
         res.status(403).json({ mensaje: 'Acceso no permitido' });
         return;
     }
@@ -32,5 +33,6 @@ export function cabeceras(req: Request, res: Response, next: NextFunction): void
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'same-origin'
     });
+    if (modoPublico) res.set('Strict-Transport-Security', 'max-age=31536000');
     next();
 }

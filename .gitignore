@@ -3,3 +3,11 @@ dist/
 .env
 *.log
 .claude/settings.local.json
+
+# Copia del frontend que genera la compilación en Vercel
+/public/
+
+# Variables y datos locales de Vercel
+.env.*
+!.env.example
+.vercel

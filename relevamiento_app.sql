@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS empleados (
     activo BOOLEAN NOT NULL DEFAULT TRUE, -- La baja no borra el historial
     PRIMARY KEY (id),
     UNIQUE (dni)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 
 -- Tabla activaciones (códigos de un solo uso)
 CREATE TABLE IF NOT EXISTS activaciones (
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS activaciones (
     PRIMARY KEY (empleado_id),
     UNIQUE (codigo_hash),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Tabla usuarios (cuentas de acceso)
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     UNIQUE (empleado_id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id),
     CHECK (rol <> 'empleado' OR empleado_id IS NOT NULL)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 
 -- Tabla sesiones
 CREATE TABLE IF NOT EXISTS sesiones (
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS sesiones (
     expira BIGINT NOT NULL, -- Milisegundos desde 1970
     PRIMARY KEY (id),
     INDEX (expira)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Tabla turnos
 CREATE TABLE IF NOT EXISTS turnos (
@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS turnos (
     horario_fin TIME NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 
 -- Tabla actividades
 CREATE TABLE IF NOT EXISTS actividades (
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS actividades (
     PRIMARY KEY (id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id),
     FOREIGN KEY (turno_id) REFERENCES turnos(id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 
 -- Tabla asistencias
 CREATE TABLE IF NOT EXISTS asistencias (
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS asistencias (
     CONSTRAINT salida_posterior CHECK (salida IS NULL OR salida >= entrada),
     PRIMARY KEY (id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 
 -- Tabla reportes
 CREATE TABLE IF NOT EXISTS reportes (
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS reportes (
     incidencias TEXT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 
 -- Agregando índices para mejorar rendimiento
 CREATE INDEX idx_empleado_id ON actividades (empleado_id);

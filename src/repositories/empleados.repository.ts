@@ -58,10 +58,11 @@ export async function bloquear(conn: PoolConnection, id: Id): Promise<EstadoEmpl
     return filas[0];
 }
 
-// Bloqueo compartido: nadie puede darlos de baja mientras se les asigna
+// Bloquea las filas: nadie puede darlos de baja mientras se les asigna.
+// TiDB no admite el bloqueo compartido (LOCK IN SHARE MODE).
 export async function bloquearParaAsignar(conn: PoolConnection, ids: number[]): Promise<EstadoEmpleado[]> {
     const [filas] = await conn.query<(EstadoEmpleado & RowDataPacket)[]>(
-        'SELECT id, activo FROM empleados WHERE id IN (?) ORDER BY id LOCK IN SHARE MODE',
+        'SELECT id, activo FROM empleados WHERE id IN (?) ORDER BY id FOR UPDATE',
         [ids]
     );
     return filas;

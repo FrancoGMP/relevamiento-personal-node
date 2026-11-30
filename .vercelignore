@@ -1,0 +1,8 @@
+.env
+.env.*
+.claude
+.vscode
+tests
+public
+dist
+*.log

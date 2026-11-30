@@ -1,0 +1,34 @@
+# Restaura cada día los datos de la demostración publicada.
+# Secretos necesarios en el repositorio: DB_HOST, DB_USER y DB_PASSWORD.
+name: Restaurar demo
+
+on:
+  schedule:
+    - cron: '0 7 * * *' # 04:00 en Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node dist/scripts/restaurarDemo.js
+        env:
+          MODO_DEMO: 'true'
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: '4000'
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: relevamiento_app
+          DB_SSL: 'true'
+          DB_TIME_ZONE: '-03:00'

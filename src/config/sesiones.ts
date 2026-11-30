@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import session from 'express-session';
 import * as sesionesRepository from '../repositories/sesiones.repository';
-import { sessionSecret } from './env';
+import { sessionSecret, modoPublico } from './env';
 import { resumenDeError } from '../utils/errores';
 
 export const NOMBRE_COOKIE = 'sesion';
@@ -53,7 +53,7 @@ export const sesiones = session({
     cookie: {
         httpOnly: true,
         sameSite: 'strict',
-        secure: 'auto', // Solo HTTPS cuando la petición llega por HTTPS
+        secure: modoPublico || 'auto', // En público, siempre solo HTTPS; en local, según llegue la petición
         maxAge: INACTIVIDAD_MAXIMA
     }
 });

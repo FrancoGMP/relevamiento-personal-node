@@ -111,3 +111,10 @@ export interface ResumenEmpleado extends OpcionEmpleado {
     dias_sin_registro: number;
     jornadas_por_corregir: number;
 }
+
+// Cuenta pública de la demostración (GET /demo)
+export interface AccesoDemo {
+    rol: 'administrador' | 'empleado';
+    usuario: string;
+    contrasena: string;
+}

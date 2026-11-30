@@ -95,6 +95,10 @@ La `003` y la `004` usan sintaxis de MariaDB: en MySQL, quita `IF NOT EXISTS` e 
 | `DB_USER` | `root` | Usuario |
 | `DB_PASSWORD` | vacío | Contraseña |
 | `DB_NAME` | `relevamiento_app` | Nombre de la base. Si lo cambias, cámbialo también en el script SQL |
+| `DB_SSL` | `false` | Con `true`, cifra la conexión con la base y comprueba su certificado. Lo exigen bases remotas como TiDB Cloud |
+| `MODO_DEMO` | `false` | Con `true`, modo de demostración pública (ver "Demostración pública") |
+| `DB_TIME_ZONE` | vacío | Zona horaria de la sesión de base de datos, por ejemplo `-03:00` (Argentina). Vacía, la del servidor de base de datos |
+| `DOMINIOS_PUBLICOS` | vacío | Solo para publicar tras un proxy con HTTPS: dominios admitidos, separados por comas y sin `https://`. Activa `trust proxy`, HSTS y la cookie `Secure`, y exige `SESSION_SECRET` de 32 caracteres como mínimo |
 
 ### Usuario de base de datos con permisos limitados
 
@@ -114,6 +118,19 @@ GRANT UPDATE, DELETE ON relevamiento_app.activaciones TO 'relevamiento'@'localho
 
 Las pruebas crean y borran bases, así que necesitan un usuario con más permisos.
 
+## Demostración pública
+
+Con `MODO_DEMO=true`:
+
+- La pantalla de entrada ofrece dos cuentas compartidas (administrador y empleado), definidas en `src/config/demo.ts`.
+- Responden `403` la baja o reactivación de empleados, la generación de códigos y la activación de cuentas.
+- Se limitan por equipo las entradas (30) y los cambios (100) cada 15 minutos, y cada envío a 20 asignaciones con descripciones de 500 caracteres.
+- No se admiten altas por encima de 500 actividades o 30 empleados. Las altas de cada tipo van de una en una: si coinciden, las demás reciben `409`.
+
+`node dist/scripts/restaurarDemo.js` (tras compilar) **borra todos los datos** de la base configurada y carga datos ficticios. Solo funciona con `MODO_DEMO=true` y si la base está vacía o solo tiene las cuentas de la demostración. El workflow `.github/workflows/restaurar-demo.yml` lo ejecuta una vez al día; necesita los secretos `DB_HOST`, `DB_USER` y `DB_PASSWORD`, y GitHub solo programa los de la rama principal.
+
+La publicación usa Vercel (`app.js` y `vercel.json`) y TiDB Cloud, con `DB_SSL=true`, `DB_TIME_ZONE`, `DOMINIOS_PUBLICOS`, `SESSION_SECRET` y `MODO_DEMO=true`.
+
 ## Seguridad
 
 - Las contraseñas se guardan con `scrypt`; nunca en claro.
@@ -122,7 +139,7 @@ Las pruebas crean y borran bases, así que necesitan un usuario con más permiso
 - Tras 5 intentos fallidos con un usuario (o 20 desde un equipo) hay que esperar 15 minutos.
 - Del código de activación solo se guarda su huella. Cambiar la contraseña o dar de baja cierra las sesiones abiertas. Tras 10 activaciones fallidas desde un equipo hay que esperar 15 minutos.
 - Los permisos se comprueban en el servidor. El administrador gestiona todo; un empleado solo ve y marca lo suyo, identificado por su sesión.
-- Solo se atienden peticiones dirigidas a `localhost`, `127.0.0.1` o `[::1]`; las demás reciben `403`.
+- Solo se atienden peticiones dirigidas a `localhost`, `127.0.0.1`, `[::1]` o un dominio de `DOMINIOS_PUBLICOS`; las demás reciben `403`.
 - Las respuestas incluyen cabeceras de seguridad. La política de contenido solo admite scripts propios, nunca en línea ni de otros sitios.
 
 ## Pruebas
@@ -132,6 +149,8 @@ npm test
 ```
 
 Salvo las de `tests/seguridad.test.js`, necesitan la base de datos encendida y un usuario con permiso para crear y borrar bases. Usan una base propia, `relevamiento_app_test`, que **se borra y se vuelve a crear** en cada ejecución.
+
+Si `DB_HOST` no es local, las pruebas que preparan esa base se niegan a ejecutarse, salvo con `PRUEBAS_REMOTAS=si`. Varias usan funciones que TiDB no tiene, como los triggers.
 
 ## Estructura
 
@@ -161,6 +180,7 @@ relevamiento_app.sql Esquema de la base
 
 | Método y ruta | Quién | Descripción |
 |---|---|---|
+| `GET /demo` | Cualquiera, solo con `MODO_DEMO` | Cuentas de la demostración: array de `{ rol, usuario, contrasena }`. Sin el modo, `404` |
 | `POST /sesion` | Cualquiera | Entra con `{ "usuario", "contrasena" }`. Responde `{ usuario, rol, empleado_id, csrf }` |
 | `GET /sesion` | Con sesión | Datos de la sesión actual, con el mismo formato |
 | `DELETE /sesion` | Con sesión | Cierra la sesión. Responde `204` |
@@ -218,17 +238,17 @@ Ejemplo del cuerpo de `POST /guardarTareaYTurno`:
 
 ## Limitaciones conocidas
 
-**No debe publicarse en internet todavía:**
+**Una instalación con datos reales no debe publicarse en internet todavía.** Solo está prevista la demostración, con datos ficticios.
 
-- Falta HTTPS. Por eso solo funciona en el propio equipo.
+- La aplicación no ofrece HTTPS por sí misma: `server.js` solo escucha en el propio equipo. En internet solo funciona tras un proxy con HTTPS (ver "Demostración pública").
 - Los valores predeterminados usan `root` sin contraseña; conviene crear un usuario con permisos limitados (ver más arriba).
 - No hay historial de correcciones: no queda constancia de qué se cambió ni de quién lo hizo, solo una línea en la consola.
 - Los registros de asistencia no se pueden borrar y solo se muestran los 30 últimos.
 - Editar una actividad conserva su marca de hecha; se quita con "Volver a pendiente".
-- Las horas dependen de la zona horaria del servidor de base de datos.
+- Las horas dependen de `DB_TIME_ZONE` o, sin ella, de la zona horaria del servidor de base de datos.
 - El administrador no puede cambiar ni recuperar su contraseña desde la aplicación. El empleado la restablece con un código nuevo.
 - El límite de intentos se guarda en memoria: se reinicia al reiniciar la aplicación.
-- Pendiente antes de abrirla a internet, además de HTTPS: limitar las comprobaciones de contraseña simultáneas y los intentos en total y por cuenta; configurar `trust proxy`; cookie siempre `Secure`; exigir `SESSION_SECRET`; lista configurable de nombres y orígenes admitidos; y registrar quién falla al entrar.
+- Pendiente antes de abrirla a internet: limitar las comprobaciones de contraseña simultáneas y los intentos en total y por cuenta (en Vercel, además, cada instancia lleva su propia cuenta de intentos), y registrar quién falla al entrar.
 - No impide turnos duplicados o superpuestos.
 - El resumen no distingue ausencias justificadas: no hay vacaciones, festivos ni licencias. Los turnos de quien está de baja siguen contando, y borrar o corregir datos cambia las cifras de periodos pasados.
 - La tabla `reportes` existe, pero todavía no se usa.

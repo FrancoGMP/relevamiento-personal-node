@@ -8,10 +8,13 @@ const HORAS_ABIERTA = 16;
 // Cuánto antes del turno puede registrarse la entrada que le corresponde
 const HORAS_ANTES_DEL_TURNO = 4;
 
-// Un fin anterior al inicio es del día siguiente. Si son iguales, el turno dura cero
+// Un fin anterior al inicio es del día siguiente. Si son iguales, el turno dura cero.
+// TiDB no admite INTERVAL (condición) DAY, por eso el IF
 const inicioDe = (t: string) => `TIMESTAMP(${t}.fecha, ${t}.horario_inicio)`;
-const finDe = (t: string) =>
-    `(TIMESTAMP(${t}.fecha, ${t}.horario_fin) + INTERVAL (${t}.horario_fin < ${t}.horario_inicio) DAY)`;
+const finDe = (t: string) => {
+    const fin = `TIMESTAMP(${t}.fecha, ${t}.horario_fin)`;
+    return `IF(${t}.horario_fin < ${t}.horario_inicio, ${fin} + INTERVAL 1 DAY, ${fin})`;
+};
 
 async function consultar<T>(sql: string, valores: unknown[]): Promise<T[]> {
     const [filas] = await pool.promise().query<(T & RowDataPacket)[]>(sql, valores);

@@ -1,6 +1,6 @@
 // Llamadas al servidor. Las URL son relativas: Express sirve las páginas y la API.
 import type {
-    AsignacionNueva, Asistencia, CambioActividad, CodigoActivacion, CorreccionAsistencia, DatosEmpleado, Empleado,
+    AccesoDemo, AsignacionNueva, Asistencia, CambioActividad, CodigoActivacion, CorreccionAsistencia, DatosEmpleado, Empleado,
     FichaEmpleado, FilaReporte, OpcionEmpleado, ResumenEmpleado, SesionActual
 } from '../../src/types/dominio';
 
@@ -43,6 +43,7 @@ async function recordarToken(peticion: Promise<SesionActual>): Promise<SesionAct
 }
 
 export const api = {
+    obtenerAccesosDemo: () => pedir<AccesoDemo[]>('/demo'), // 404 fuera de la demostración
     obtenerSesion: () => recordarToken(pedir<SesionActual>('/sesion')),
     iniciarSesion: (usuario: string, contrasena: string) => recordarToken(pedir<SesionActual>('/sesion', {
         method: 'POST',

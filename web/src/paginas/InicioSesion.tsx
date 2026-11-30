@@ -1,5 +1,5 @@
 // Pantalla de entrada
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
@@ -8,7 +8,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { api, ErrorDeApi } from '../api';
 import { Activacion } from './Activacion';
-import type { SesionActual } from '../../../src/types/dominio';
+import type { AccesoDemo, SesionActual } from '../../../src/types/dominio';
 
 export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) => void }) {
     const [usuario, setUsuario] = useState('');
@@ -17,19 +17,30 @@ export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) =>
     const [error, setError] = useState('');
     const [activando, setActivando] = useState(false);
     const [aviso, setAviso] = useState('');
+    const [accesosDemo, setAccesosDemo] = useState<AccesoDemo[]>([]);
 
-    async function entrar(evento: FormEvent) {
+    // Fuera de la demostración la ruta no existe y la pantalla queda como siempre
+    useEffect(() => {
+        api.obtenerAccesosDemo()
+            .then(accesos => setAccesosDemo(Array.isArray(accesos) ? accesos : []))
+            .catch(() => setAccesosDemo([]));
+    }, []);
+
+    function entrar(evento: FormEvent) {
         evento.preventDefault();
         if (!usuario.trim() || !contrasena) {
             setError('Indica el usuario y la contraseña');
             return;
         }
+        iniciar(usuario.trim(), contrasena);
+    }
 
+    async function iniciar(nombre: string, clave: string) {
         setEnviando(true);
         setError('');
         setAviso('');
         try {
-            alEntrar(await api.iniciarSesion(usuario.trim(), contrasena));
+            alEntrar(await api.iniciarSesion(nombre, clave));
         } catch (fallo) {
             const explicacion = fallo instanceof ErrorDeApi ? fallo.mensaje : undefined;
             setError(explicacion || 'No se pudo iniciar sesión. Inténtalo de nuevo.');
@@ -76,7 +87,25 @@ export function InicioSesion({ alEntrar }: { alEntrar: (sesion: SesionActual) =>
                     <Button type="submit" variant="contained" disabled={enviando}>
                         {enviando ? 'Entrando…' : 'Entrar'}
                     </Button>
-                    <Button onClick={() => setActivando(true)}>Tengo un código de activación</Button>
+                    {accesosDemo.length === 0 ? (
+                        <Button onClick={() => setActivando(true)}>Tengo un código de activación</Button>
+                    ) : (
+                        <>
+                            <Alert severity="info">
+                                Demostración pública: no escribas datos reales. Se restablece una vez al día.
+                            </Alert>
+                            {accesosDemo.map(acceso => (
+                                <Button
+                                    key={acceso.usuario}
+                                    variant="outlined"
+                                    disabled={enviando}
+                                    onClick={() => iniciar(acceso.usuario, acceso.contrasena)}
+                                >
+                                    Entrar como {acceso.rol}
+                                </Button>
+                            ))}
+                        </>
+                    )}
                 </Stack>
             </form>
         </Container>

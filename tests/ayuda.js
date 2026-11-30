@@ -16,6 +16,9 @@ const CONTRASENA = 'contraseña-de-prueba-123';
 async function preparar() {
     // Seguro: las pruebas escriben y borran, así que nunca deben apuntar a la base real
     assert.equal(db.database, TEST_DB);
+    // Un .env puede apuntar a un servidor remoto: allí solo se borra y recrea si se pide expresamente
+    assert.ok(['localhost', '127.0.0.1', '::1'].includes(db.host) || process.env.PRUEBAS_REMOTAS === 'si',
+        'DB_HOST no es local: para probar contra ese servidor define PRUEBAS_REMOTAS=si');
 
     const { database, ...servidor } = db; // la base todavía no existe
     const admin = await mysql.createConnection({ ...servidor, multipleStatements: true });
